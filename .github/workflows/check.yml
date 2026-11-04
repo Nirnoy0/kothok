@@ -1,0 +1,14 @@
+name: check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: JavaScript syntax
+        run: node --check site/app.js && node --check site/config.js
+      - name: No secret keys in the site folder
+        run: |
+          if grep -rEi "service_role|sb_secret" site/; then echo "Secret key found in site/"; exit 1; fi
