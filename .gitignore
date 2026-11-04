@@ -1,0 +1,8 @@
+# Audio and keys never go in git
+*.mp3
+*.wav
+*.m4a
+.env
+.env.*
+out-*/
+pack-*/

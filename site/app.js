@@ -1,0 +1,333 @@
+"use strict";
+const CFG=window.KOTHOK,sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);
+const CONSENT_V="2026.10",DAY=864e5;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const S={m1:"payment",m2:"en",mbook:null,payNote:"",user:null,profile:null,sub:null,books:[],chs:[],plans:[],texts:{},qr:"",tab:"overview",ready:false};
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const role=()=>S.profile?.role||"none",isAdmin=()=>["admin","super_admin"].includes(role()),isSuper=()=>role()==="super_admin";
+const active=()=>!!S.sub&&new Date(S.sub.expires_at)>new Date()&&!S.profile?.suspended;
+const daysLeft=d=>Math.max(0,Math.ceil((new Date(d)-Date.now())/DAY));
+const fmtD=d=>d?new Date(d).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}):"";
+const planName=id=>(S.plans.find(p=>p.id===id)||{}).name||id;
+const bookOf=id=>S.books.find(b=>b.id===id),chOf=id=>S.chs.filter(c=>c.book_id===id).sort((a,b)=>a.idx-b.idx);
+const canPlay=c=>c.free||active()||isAdmin();
+function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;t.setAttribute("role","status");document.body.append(t);setTimeout(()=>t.remove(),3200)}
+function errMsg(e){const m=(e&&e.message)||String(e);if(/Invalid login/i.test(m))return"Wrong email or password.";if(/Email not confirmed/i.test(m))return"Please confirm your email first. Check your inbox for the link.";if(/already registered/i.test(m))return"This email already has an account. Log in instead.";if(/duplicate key/i.test(m))return"This transaction ID was already submitted.";if(/rate limit/i.test(m))return"Too many emails sent. Please wait a few minutes and try again.";return m}
+function openModal(h){$("#modal").innerHTML=`<div class="modal" data-act="mbg"><div class="box" role="dialog" aria-modal="true">${h}</div></div>`;const f=$("#modal input");if(f)f.focus()}
+const closeModal=()=>{$("#modal").innerHTML=""};
+
+/* ---------- data ---------- */
+async function loadPublic(){
+  const [b,c,p,s]=await Promise.all([sb.from("books").select("*").order("sort"),sb.from("chapters").select("*"),sb.from("plans").select("*").order("sort"),sb.from("settings").select("*")]);
+  S.books=b.data||[];S.chs=c.data||[];S.plans=p.data||[];
+  const cf=Object.fromEntries((s.data||[]).map(x=>[x.key,x.value])),q=cf.qr_path;S.payNote=cf.pay_note||"";S.qr=q?sb.storage.from("covers").getPublicUrl(q).data.publicUrl:"";
+  S.books.sort((x,y)=>x.lang===y.lang?x.sort-y.sort:(x.lang==="en"?-1:1));
+}
+async function loadUser(){
+  const {data}=await sb.auth.getSession();S.user=data.session?data.session.user:null;S.profile=null;S.sub=null;S.texts={};
+  if(!S.user)return;
+  const pr=await sb.from("profiles").select("*").eq("id",S.user.id).maybeSingle();S.profile=pr.data;
+  const pend=LS.get("kothok.consent");
+  if(S.profile&&!S.profile.consent_at&&pend){try{const c=JSON.parse(pend);const u=await sb.from("profiles").update({consent_version:CONSENT_V,consent_at:new Date().toISOString(),marketing:!!c.marketing}).eq("id",S.user.id).select().single();if(u.data)S.profile=u.data;LS.del("kothok.consent")}catch(e){}}
+  const sub=await sb.from("subscriptions").select("*").eq("user_id",S.user.id).maybeSingle();S.sub=sub.data;
+}
+async function loadTexts(bid){
+  const r=await sb.from("chapter_text").select("idx,body").eq("book_id",bid);
+  (r.data||[]).forEach(t=>S.texts[bid+":"+t.idx]=t.body);
+}
+async function refresh(){await loadUser();renderNav();await route()}
+
+/* ---------- shell ---------- */
+function renderNav(){
+  const h=location.hash.slice(1)||"home",cur=x=>h===x||h.startsWith(x+"/")?' aria-current="page"':"";
+  $("#nav").innerHTML=`<a href="#home"${cur("home")}>Home</a><a href="#library"${cur("library")+(h.startsWith("book")?' aria-current="page"':"")}>Library</a><a href="#plans"${cur("plans")}>Plans</a><a href="#account"${cur("account")}>Account</a>${isAdmin()?`<a href="#admin"${cur("admin")}>Admin</a>`:""}`;
+  $("#acct").innerHTML=S.user?`<span class="meta">${esc(S.profile?.handle||S.user.email)}${isAdmin()?` <span class="pill">${role().replace("_"," ")}</span>`:""}</span><button data-act="logout">Log out</button>`:`<button data-act="login">Log in</button><button class="primary" data-act="signup">Sign up</button>`;
+}
+function cover(b,cls=""){
+  if(b.cover_url)return `<div class="cover img ${cls}" style="background:center/cover url('${esc(b.cover_url)}')"></div>`;
+  return `<div class="cover ${cls}" style="background:linear-gradient(150deg,${esc(b.color1||"#14516B")},${esc(b.color2||"#3AA1A0")})"><span class="g">${esc(b.glyph||b.title[0])}</span><span><span class="t">${esc(b.en_title||b.title)}</span><br><span class="a">${esc(b.author||"")}</span></span></div>`;
+}
+const LANGN={en:"English",bn:"বাংলা"};
+function bookCard(b){const n=chOf(b.id).length;return `<div class="card book"><a class="cl" href="#book/${esc(b.id)}">${cover(b)}<div><h3>${esc(b.title)}</h3><div class="meta">${esc(b.author||"")}</div></div></a><div class="meta"><span class="pill">${LANGN[b.lang]}</span><span>${n} chapters</span></div></div>`}
+
+/* ---------- views ---------- */
+function viewHome(){
+  const bs=S.books.slice(0,3);
+  return `<section class="hero"><div><h1>Stories to listen to, in English and বাংলা</h1><p class="lead">Famous books read aloud. Listen free to chapter 1 of every title, or subscribe for a set number of days and hear everything.</p><div class="cta"><a class="btn play" href="#library">Browse the library</a>${S.user?"":`<button class="primary" data-act="signup">Create an account</button>`}<a class="btn" href="#plans">See plans</a></div></div><div class="stack" aria-hidden="true">${bs.map(b=>cover(b)).join("")}</div></section>
+  <section class="block"><h2>Start here</h2><div class="grid" style="margin-top:16px">${S.books.slice(0,4).map(bookCard).join("")}</div></section>`;
+}
+function viewLibrary(){
+  const shelf=l=>{const bs=S.books.filter(b=>b.lang===l);return bs.length?`<div class="shelf"><div class="shelfhead"><h2>${l==="en"?"English books":"বাংলা বই"}</h2><span class="meta">${bs.length} titles</span></div><div class="grid">${bs.map(bookCard).join("")}</div></div>`:""};
+  return `<section class="block"><h1 style="font-size:2.2rem">Library</h1>${shelf("en")}${shelf("bn")}${S.books.length?"":`<div class="empty">No books yet.</div>`}</section>`;
+}
+function viewBook(id){
+  const b=bookOf(id);if(!b)return `<section class="block"><div class="empty">Book not found. <a href="#library">Back to library</a></div></section>`;
+  const cs=chOf(id);
+  return `<section class="block bookpage"><div class="split"><div class="side">${cover(b)}</div><div><h1 style="font-size:2.2rem">${esc(b.title)}</h1><p class="byline">${esc(b.en_title||"")}${b.en_title?" · ":""}${esc(b.author||"")}</p><p style="margin-top:12px">${esc(b.blurb||"")}</p>
+  <dl class="spec"><dt>Language</dt><dd>${LANGN[b.lang]}</dd><dt>Chapters</dt><dd>${cs.length}</dd>${b.pub_year?`<dt>Published</dt><dd>${b.pub_year}</dd>`:""}<dt>Access</dt><dd>Chapter 1 free. The rest need an active plan.</dd></dl>
+  ${b.full_audio_path?`<div class="row" style="margin:12px 0"><button class="${active()||isAdmin()?"play":""}" data-act="playfull" data-b="${esc(id)}">${active()||isAdmin()?"▶ Play full audiobook":"🔒 Full audiobook (members)"}</button></div>`:""}<ul class="chapters">${cs.map((c,n)=>{const ok=canPlay(c);return `<li ${P.book===id&&P.ci===c.idx?'aria-current="true"':""}><span class="ct"><b>${n+1}. ${esc(c.title)}</b></span>${c.free?`<span class="pill ok">Free</span>`:ok?`<span class="pill ok">Unlocked</span>`:`<span class="pill warn">Locked</span>`}<button class="${ok?"play":""}" data-act="play" data-b="${esc(id)}" data-i="${c.idx}">${ok?"▶ Play":"🔒 Unlock"}</button></li>`}).join("")}</ul>
+  <div id="scr"></div></div></div></section>`;
+}
+function viewPlans(){
+  const cur=active()?S.sub.plan_id:null;
+  return `<section class="block"><h1 style="font-size:2.2rem">Plans</h1><p class="meta" style="margin-top:8px">Pay once for a set number of days. No auto-renewal.</p>
+  <div class="plans">${S.plans.map(p=>`<div class="plan ${p.id==="quarterly"?"best":""}"><div class="row" style="justify-content:space-between"><h3>${esc(p.name)}</h3>${cur===p.id?`<span class="pill ok">Your plan</span>`:""}</div><div class="price">${p.price?"৳"+p.price.toLocaleString("en-US"):"Free"} <small>/ ${p.days} days</small></div><ul><li>${p.days} days of access</li><li>${p.price?"Every title, every chapter":"Chapter 1 of every title, 14-day trial"}</li></ul><button class="${p.price?"primary":""}" data-act="choose" data-p="${p.id}">${p.price?"Subscribe":"Start free trial"}</button></div>`).join("")}</div>
+  <div class="notice" style="margin-top:24px">Prices are in Bangladeshi taka. Payment is by QR. Your plan starts when we confirm your payment, usually within a few hours.</div></section>`;
+}
+function viewAccount(){
+  if(!S.user)return `<section class="block"><div class="empty"><h2>Log in to see your account</h2><div class="row" style="justify-content:center;margin-top:16px"><button class="primary" data-act="login">Log in</button><button data-act="signup">Sign up</button></div></div></section>`;
+  const p=S.profile||{},s=S.sub,ok=active();
+  return `<section class="block"><h1 style="font-size:2.2rem">Account</h1>
+  <div class="plan" style="margin-top:20px"><h3>Your plan</h3>${s?`<div><b>${esc(planName(s.plan_id))}</b> ${ok?`<span class="pill ok">Active</span>`:`<span class="pill bad">Expired</span>`}</div><div class="bar"><i style="width:${ok?Math.min(100,daysLeft(s.expires_at)/(S.plans.find(x=>x.id===s.plan_id)?.days||30)*100):0}%"></i></div><div class="meta">${ok?daysLeft(s.expires_at)+" days left, ends ":"Ended "}${fmtD(s.expires_at)}</div>`:`<div class="meta">No plan yet.</div>`}<div class="row"><a class="btn primary" href="#plans">${ok?"Extend":"Choose a plan"}</a></div><div id="mypay"></div></div>
+  <div class="plan" style="margin-top:20px"><h3>Profile</h3><form id="profileForm" class="stackf"><label class="f">Display name<input type="text" id="pfName" value="${esc(p.handle||"")}" required minlength="2"></label><label class="f">Email <span class="meta">${S.user.email_confirmed_at?"verified":"not verified"}</span><input type="email" value="${esc(S.user.email)}" disabled></label><label class="chk"><input type="checkbox" id="pfMkt" ${p.marketing?"checked":""}><span>Send me news about new books (optional)</span></label><div class="row"><button class="primary" type="submit">Save</button></div></form></div>
+  <div class="plan" style="margin-top:20px"><h3>Your data (PDPA 2026)</h3><p class="meta">You can download everything we hold about you, ask us to correct it, or erase your account.</p><div class="row"><button data-act="export">Download my data</button><button class="danger" data-act="erase-ask">Erase my account</button></div>
+  <form id="dsrForm" class="stackf" style="margin-top:12px"><label class="f">Written request<select id="dsrKind"><option value="access">Copy of my data</option><option value="correction">Correct my data</option><option value="erasure">Erase my data</option><option value="objection">Object to processing</option></select></label><label class="f">Details<textarea id="dsrNote" rows="2"></textarea></label><div class="row"><button type="submit">Send request</button></div></form><div id="mydsr"></div></div></section>`;
+}
+async function fillAccount(){
+  if(!S.user)return;
+  const [pay,dsr]=await Promise.all([sb.from("payments").select("*").eq("user_id",S.user.id).order("created_at",{ascending:false}),sb.from("data_requests").select("*").eq("user_id",S.user.id).order("created_at",{ascending:false})]);
+  const a=$("#mypay"),d=$("#mydsr");
+  if(a&&pay.data&&pay.data.length)a.innerHTML=`<h3 style="margin-top:12px">Payments</h3><div class="tablewrap"><table><tr><th>Date</th><th>Plan</th><th>Txn ID</th><th>Status</th></tr>${pay.data.map(x=>`<tr><td>${fmtD(x.created_at)}</td><td>${esc(planName(x.plan_id))}</td><td>${esc(x.txn)}</td><td><span class="pill ${x.status==="confirmed"?"ok":x.status==="pending"?"warn":"bad"}">${x.status}</span></td></tr>`).join("")}</table></div>`;
+  if(d&&dsr.data&&dsr.data.length)d.innerHTML=`<h3 style="margin-top:12px">Your requests</h3><div class="tablewrap"><table><tr><th>Sent</th><th>Type</th><th>Due</th><th>Status</th></tr>${dsr.data.map(x=>`<tr><td>${fmtD(x.created_at)}</td><td>${esc(x.kind)}</td><td>${fmtD(x.due_at)}</td><td>${esc(x.status)}</td></tr>`).join("")}</table></div>`;
+}
+function viewPrivacy(){return `<section class="block prose"><h1 style="font-size:2.2rem">Privacy notice</h1><p class="meta">Version ${CONSENT_V}. Written to follow the Personal Data Protection Act 2026 of Bangladesh. Have your lawyer review it before launch.</p>
+<h3>What we collect</h3><p>Your email, a display name, your plan and payment records (sender number or account and transaction ID), and your consent record.</p><h3>Why</h3><p>To run your account, confirm payments, and keep records the law requires. Marketing emails only if you tick the optional box.</p><h3>Who sees it</h3><p>Admins see display names and plans. Only the Super Admin sees payment records. Your email is not shown to other users.</p><h3>Your rights</h3><p>Download, correct or erase your data from the Account page. Written requests are answered within 30 days.</p><h3>Children</h3><p>If you are under 18, a parent or guardian must agree before you sign up.</p><h3>Contact</h3><p>Add your data protection contact here before launch.</p></section>`}
+
+/* ---------- admin ---------- */
+function viewAdmin(){
+  if(!isAdmin())return `<section class="block"><div class="empty"><h2>Admins only</h2></div></section>`;
+  const tabs=[["overview","Overview"],["payments","Payments"],["members","Members"],["mgt","MGT"],["pdpa","PDPA requests"],["audit","Audit log"]];
+  return `<section class="block"><h1 style="font-size:2.2rem">Admin</h1><p class="meta">Signed in as ${role().replace("_"," ")}.</p><div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" aria-selected="${S.tab===t[0]}" data-act="atab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div><div id="adm"><div class="empty">Loading…</div></div></section>`;
+}
+function payMgt(){return `<div class="plan"><h3>Payment QR</h3><div class="payqr">${S.qr?`<img src="${esc(S.qr)}" alt="Payment QR" width="180">`:`<p class="meta">No QR uploaded yet.</p>`}</div><label class="f">Upload QR image<input type="file" accept="image/*" data-up="qr"></label></div>
+<div class="plan" style="margin-top:16px"><h3>Payment note</h3><p class="meta">Shown to customers under the QR at checkout. For example the account name, or what to write in the payment reference.</p><form id="payNoteForm" class="stackf"><label class="f">Note (optional)<textarea id="pnNote" rows="3" maxlength="400">${esc(S.payNote||"")}</textarea></label><div class="row"><button class="primary" type="submit">Save note</button></div></form></div>`}
+function catalogList(){
+  const l=S.m2,nm=l==="en"?"English":"Bangla",bs=S.books.filter(b=>b.lang===l);
+  return `<div class="row" style="justify-content:space-between"><div class="tabs" style="margin:0" role="tablist" aria-label="Language"><button role="tab" aria-selected="${l==="en"}" data-act="m2" data-v="en">En</button><button role="tab" aria-selected="${l==="bn"}" data-act="m2" data-v="bn">Bn</button></div><button class="primary" data-act="newbook" data-lang="${l}">+ Add a ${nm} book</button></div>
+  <div class="booklist">${bs.length?bs.map(b=>`<button class="bookrow" data-act="openbook" data-id="${esc(b.id)}"><span><b>${esc(b.title)}</b>${b.hidden?` <span class="pill warn">hidden</span>`:""}</span><span class="meta">${chOf(b.id).length} chapters ›</span></button>`).join(""):`<div class="empty">No ${nm} books yet.</div>`}</div>`;
+}
+function bookMgt(b){
+  const cs=chOf(b.id),nm=b.lang==="en"?"English":"Bangla";
+  return `<div class="row"><button data-act="closebook">‹ All ${nm} books</button></div>
+  <h2 style="margin:16px 0 4px">${esc(b.title)} <span class="pill">${LANGN[b.lang]}</span>${b.hidden?` <span class="pill warn">hidden</span>`:""}</h2>
+  <div class="plan" style="margin-top:12px"><h3>Book details</h3><div class="mgtgrid"><div>${cover(b)}</div><form id="detailForm" data-id="${esc(b.id)}" class="stackf"><label class="f">Title<input type="text" id="dtTitle" required value="${esc(b.title)}"></label><label class="f">English title (optional)<input type="text" id="dtEn" value="${esc(b.en_title||"")}"></label><label class="f">Writer<input type="text" id="dtAuthor" value="${esc(b.author||"")}"></label><label class="f">Year published<input type="number" id="dtYear" min="0" max="2100" value="${b.pub_year||""}"></label><label class="f">Short description<textarea id="dtBlurb" rows="3" maxlength="300">${esc(b.blurb||"")}</textarea></label><div class="row"><button class="primary" type="submit">Save details</button></div></form></div>
+  <label class="f" style="margin-top:12px">Cover image<input type="file" accept="image/*" data-up="cover" data-b="${esc(b.id)}"></label></div>
+  <div class="plan" style="margin-top:16px"><div class="row" style="justify-content:space-between"><h3>Chapters</h3><button data-act="newch" data-id="${esc(b.id)}">+ Add chapter</button></div>${cs.length?`<div class="tablewrap"><table><tr><th>Chapter</th><th>Audio</th><th>Upload MP3</th><th></th></tr>${cs.map((c,n)=>`<tr><td>${n+1}. ${esc(c.title)} ${c.free?`<span class="pill ok">free</span>`:""}</td><td>${c.audio_path?`<span class="pill ok">uploaded</span>`:`<span class="pill">AI voice only</span>`}</td><td><input type="file" accept="audio/*" data-up="audio" data-b="${esc(b.id)}" data-i="${c.idx}"></td><td><button data-act="editch" data-b="${esc(b.id)}" data-i="${c.idx}">Edit</button> <button class="danger" data-act="delch" data-b="${esc(b.id)}" data-i="${c.idx}">Remove</button></td></tr>`).join("")}</table></div>`:`<p class="meta">No chapters yet. Add the first one.</p>`}</div>
+  <div class="plan" style="margin-top:16px"><h3>Full audiobook</h3><p class="meta">One audio file for the whole book. Only members with an active plan can play it. The free Supabase plan accepts files up to 50 MB.</p><div>${b.full_audio_path?`<span class="pill ok">uploaded</span>`:`<span class="pill">none</span>`}</div><label class="f">Upload full audio (MP3)<input type="file" accept="audio/*" data-up="full" data-b="${esc(b.id)}"></label>${b.full_audio_path?`<div class="row"><button class="danger" data-act="delfull" data-id="${esc(b.id)}">Remove full audio</button></div>`:""}</div>
+  <div class="plan" style="margin-top:16px"><h3>Visibility</h3><div class="row"><button data-act="hide" data-id="${esc(b.id)}" data-v="${!b.hidden}">${b.hidden?"Show in library":"Hide from library"}</button><button class="danger" data-act="delbook" data-id="${esc(b.id)}">Delete book</button></div></div>`;
+}
+function mgtHtml(){
+  if(!isSuper())return `<div class="notice">Only the Super Admin can manage payments and the catalog.</div>`;
+  const tb=(k,l)=>`<button role="tab" aria-selected="${S.m1===k}" data-act="m1" data-v="${k}">${l}</button>`;
+  const h=`<div class="tabs" role="tablist" aria-label="Management">${tb("payment","Payment MGT")}${tb("catalog","Catalog")}</div>`;
+  if(S.m1==="payment")return h+payMgt();
+  return h+(S.mbook&&bookOf(S.mbook)?bookMgt(bookOf(S.mbook)):catalogList());
+}
+async function fillAdmin(){
+  const el=$("#adm");if(!el)return;const t=S.tab;let h="";
+  try{
+  if(t==="overview"){
+    const [m,s,p,d]=await Promise.all([sb.from("profiles").select("id",{count:"exact",head:true}),sb.from("subscriptions").select("*").gt("expires_at",new Date().toISOString()),isSuper()?sb.from("payments").select("id",{count:"exact",head:true}).eq("status","pending"):{count:"-"},sb.from("data_requests").select("id",{count:"exact",head:true}).eq("status","open")]);
+    h=`<div class="stats"><div class="stat"><b>${m.count??0}</b>Members</div><div class="stat"><b>${(s.data||[]).length}</b>Active plans</div><div class="stat"><b>${p.count??"-"}</b>Payments to confirm</div><div class="stat"><b>${d.count??0}</b>Open data requests</div></div>`;
+  }else if(t==="payments"){
+    if(!isSuper())h=`<div class="notice">Only the Super Admin can see and confirm payments.</div>`;
+    else{const [p,pr]=await Promise.all([sb.from("payments").select("*").order("created_at",{ascending:false}),sb.from("profiles").select("id,handle")]);const nm=Object.fromEntries((pr.data||[]).map(x=>[x.id,x.handle]));
+      h=(p.data||[]).length?`<div class="tablewrap"><table><tr><th>Date</th><th>Member</th><th>Plan</th><th>Sender</th><th>Txn ID</th><th>Status</th><th></th></tr>${p.data.map(x=>`<tr><td>${fmtD(x.created_at)}</td><td>${esc(nm[x.user_id]||"(erased)")}</td><td>${esc(planName(x.plan_id))}</td><td>${esc(x.sender)}</td><td>${esc(x.txn)}</td><td><span class="pill ${x.status==="confirmed"?"ok":x.status==="pending"?"warn":"bad"}">${x.status}</span></td><td>${x.status==="pending"?`<button class="primary" data-act="payok" data-id="${x.id}">Confirm</button> <button class="danger" data-act="payno" data-id="${x.id}">Reject</button>`:""}</td></tr>`).join("")}</table></div><p class="meta" style="margin-top:8px">Check each transaction ID against your wallet or bank statement before confirming.</p>`:`<div class="empty">No payments yet.</div>`}
+  }else if(t==="members"){
+    const [pr,sb2]=await Promise.all([sb.from("profiles").select("*").order("created_at",{ascending:false}),sb.from("subscriptions").select("*")]);const sm=Object.fromEntries((sb2.data||[]).map(x=>[x.user_id,x]));
+    h=`<div class="tablewrap"><table><tr><th>Name</th><th>Role</th><th>Plan</th><th>Ends</th><th>Joined</th><th></th></tr>${(pr.data||[]).map(x=>{const s=sm[x.id];return `<tr><td>${esc(x.handle)}${x.suspended?` <span class="pill bad">suspended</span>`:""}</td><td>${isSuper()&&x.id!==S.user.id?`<select data-act="setrole" data-id="${x.id}">${["listener","admin","super_admin"].map(r=>`<option ${x.role===r?"selected":""}>${r}</option>`).join("")}</select>`:x.role}</td><td>${s?esc(planName(s.plan_id)):"-"}</td><td>${s?fmtD(s.expires_at):"-"}</td><td>${fmtD(x.created_at)}</td><td>${x.id!==S.user.id&&x.role==="listener"?`<button data-act="suspend" data-id="${x.id}" data-v="${!x.suspended}">${x.suspended?"Restore":"Suspend"}</button>`:""}</td></tr>`}).join("")}</table></div><p class="meta" style="margin-top:8px">Emails are not shown here. They stay in the login system.</p>`;
+  }else if(t==="mgt"){
+    h=mgtHtml();
+  }else if(t==="pdpa"){
+    const [d,pr]=await Promise.all([sb.from("data_requests").select("*").order("created_at",{ascending:false}),sb.from("profiles").select("id,handle")]);const nm=Object.fromEntries((pr.data||[]).map(x=>[x.id,x.handle]));
+    h=(d.data||[]).length?`<div class="tablewrap"><table><tr><th>From</th><th>Type</th><th>Note</th><th>Due</th><th>Status</th><th></th></tr>${d.data.map(x=>{const left=Math.ceil((new Date(x.due_at)-Date.now())/DAY);return `<tr><td>${esc(nm[x.user_id]||"(erased)")}</td><td>${esc(x.kind)}</td><td>${esc(x.note||"")}</td><td>${fmtD(x.due_at)} ${x.status==="open"?`<span class="pill ${left<0?"bad":left<7?"warn":""}">${left<0?"overdue":left+"d left"}</span>`:""}</td><td>${esc(x.status)}</td><td>${x.status==="open"?`<button data-act="ddone" data-id="${x.id}">Mark done</button>`:""}</td></tr>`}).join("")}</table></div>`:`<div class="empty">No requests.</div>`;
+  }else if(t==="audit"){
+    const a=await sb.from("audit_log").select("*").order("at",{ascending:false}).limit(100);
+    h=(a.data||[]).length?`<div class="tablewrap"><table><tr><th>When</th><th>Action</th><th>Target</th></tr>${a.data.map(x=>`<tr><td>${new Date(x.at).toLocaleString("en-GB")}</td><td>${esc(x.action)}</td><td>${esc(x.target||"")}</td></tr>`).join("")}</table></div>`:`<div class="empty">Nothing logged yet.</div>`;
+  }}catch(e){h=`<div class="notice warn">${esc(errMsg(e))}</div>`}
+  el.innerHTML=h;
+}
+
+/* ---------- player ---------- */
+const P={book:null,full:false,ci:0,audio:new Audio(),tts:false,sents:[],si:0,playing:false};
+P.audio.preload="none";
+const fmtT=s=>isFinite(s)?Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0"):"0:00";
+function stopTTS(){speechSynthesis.cancel();P.tts=false}
+function pauseAll(){P.audio.pause();stopTTS();P.playing=false;renderPlayer()}
+function speakFrom(i){
+  const b=bookOf(P.book);P.si=i;speechSynthesis.cancel();
+  if(i>=P.sents.length){P.playing=false;return nextChapter()}
+  const u=new SpeechSynthesisUtterance(P.sents[i]);u.lang=b.lang==="bn"?"bn-BD":"en-GB";u.rate=.95;
+  const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.lang==="bn"?"bn":"en-gb"))||speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith(b.lang));if(v)u.voice=v;
+  u.onend=()=>{if(P.playing&&P.tts)speakFrom(i+1)};P.tts=true;P.playing=true;speechSynthesis.speak(u);renderPlayer()
+}
+async function loadChapter(bid,ci){
+  const b=bookOf(bid),c=chOf(bid).find(x=>x.idx===ci);if(!b||!c)return;
+  if(!canPlay(c)){if(!S.user){toast("Log in to listen.");signupModal()}else{toast("Subscribe to unlock this chapter.");location.hash="plans"}return}
+  pauseAll();P.book=bid;P.full=false;P.ci=ci;
+  if(c.audio_path){
+    const r=await sb.storage.from("audio").createSignedUrl(c.audio_path,3600);
+    if(r.data&&r.data.signedUrl){P.audio.src=r.data.signedUrl;P.playing=true;try{await P.audio.play()}catch(e){P.playing=false;toast("Tap play to start.")}renderPlayer();return}
+    toast("Audio not available, using voice.");
+  }
+  if(!S.texts[bid+":"+ci])await loadTexts(bid);
+  const txt=S.texts[bid+":"+ci];if(!txt){toast("This chapter is locked.");return}
+  P.sents=txt.match(/[^।.!?]+[।.!?]*/g)||[txt];speakFrom(0);
+}
+function nextChapter(){if(P.full){P.playing=false;renderPlayer();return}const cs=chOf(P.book),k=cs.findIndex(c=>c.idx===P.ci),n=cs[k+1];if(n&&canPlay(n))loadChapter(P.book,n.idx);else{P.playing=false;renderPlayer()}}
+P.audio.addEventListener("ended",nextChapter);P.audio.addEventListener("timeupdate",()=>{const t=$("#pt");if(t&&!P.tts)t.textContent=fmtT(P.audio.currentTime)+" / "+fmtT(P.audio.duration)});
+function renderPlayer(){
+  const el=$("#player");if(!P.book){el.hidden=true;return}
+  const b=bookOf(P.book),c=P.full?null:chOf(P.book).find(x=>x.idx===P.ci);if(!b||(!P.full&&!c)){el.hidden=true;return}
+  el.hidden=false;
+  const label=P.full?"Full audiobook":`Chapter ${chOf(P.book).findIndex(x=>x.idx===P.ci)+1}: ${esc(c.title)}`;
+  el.innerHTML=`<div class="wrap"><button class="play" data-act="toggle" aria-label="${P.playing?"Pause":"Play"}">${P.playing?"❚❚ Pause":"▶ Play"}</button><div class="np"><b>${esc(b.title)}</b><span class="meta">${label} · <span id="pt">${P.tts?"AI voice":""}</span></span></div>${P.full?"":`<button data-act="prev">⏮</button><button data-act="next">⏭</button>`}</div>`;
+}
+async function loadFull(bid){
+  const b=bookOf(bid);if(!b||!b.full_audio_path)return;
+  if(!(active()||isAdmin())){if(!S.user){toast("Log in to listen.");signupModal()}else{toast("Subscribe to unlock the full audiobook.");location.hash="plans"}return}
+  pauseAll();P.book=bid;P.full=true;P.ci=-1;
+  const r=await sb.storage.from("audio").createSignedUrl(b.full_audio_path,3600);
+  if(!r.data||!r.data.signedUrl){toast("Audio not available.");P.full=false;P.book=null;renderPlayer();return}
+  P.audio.src=r.data.signedUrl;P.playing=true;try{await P.audio.play()}catch(e){P.playing=false;toast("Tap play to start.")}renderPlayer();
+}
+
+/* ---------- modals ---------- */
+function signupModal(){openModal(`<h2>Create your account</h2><form id="signupForm" class="stackf"><label class="f">Display name<input type="text" id="suName" required minlength="2" autocomplete="nickname"></label><label class="f">Email<input type="email" id="suEmail" required autocomplete="email"></label><label class="f">Password (8 or more characters)<input type="password" id="suPw" required minlength="8" autocomplete="new-password"></label>
+<label class="chk"><input type="checkbox" id="suC1" required><span>I have read the <a href="#privacy" data-act="mclose">privacy notice</a> and agree to my data being used to run my account.</span></label><label class="chk"><input type="checkbox" id="suAge" required><span>I am 18 or older, or my parent or guardian has agreed.</span></label><label class="chk"><input type="checkbox" id="suMkt"><span>Send me news about new books (optional).</span></label>
+<div class="row"><button class="primary" type="submit">Sign up</button><button type="button" data-act="login">I already have an account</button><button type="button" data-act="mclose">Cancel</button></div><div id="suErr" class="meta" role="alert"></div></form>`)}
+function loginModal(){openModal(`<h2>Log in</h2><form id="loginForm" class="stackf"><label class="f">Email<input type="email" id="lgEmail" required autocomplete="email"></label><label class="f">Password<input type="password" id="lgPw" required autocomplete="current-password"></label><div class="row"><button class="primary" type="submit">Log in</button><button type="button" data-act="signup">Create an account</button><button type="button" data-act="forgot">Forgot password</button></div><div id="lgErr" class="meta" role="alert"></div></form>`)}
+function checkoutModal(pid){
+  const p=S.plans.find(x=>x.id===pid);
+  openModal(`<h2>${esc(p.name)}: ৳${p.price}</h2><div class="payqr">${S.qr?`<img src="${esc(S.qr)}" alt="Payment QR code" width="220"><p class="meta">Scan and pay ৳${p.price}. Then fill in the two boxes below.</p>${S.payNote?`<p class="meta" style="white-space:pre-line">${esc(S.payNote)}</p>`:""}`:`<div class="notice warn">The payment QR is not set up yet. Please try again later.</div>`}</div>
+  <form id="checkoutForm" data-p="${esc(pid)}" class="stackf"><label class="f">Your sender number or bank account number<input type="text" id="ckSender" required></label><label class="f">Transaction ID<input type="text" id="ckTxn" required minlength="6"></label><div class="row"><button class="primary" type="submit" ${S.qr?"":"disabled"}>I have paid</button><button type="button" data-act="mclose">Cancel</button></div><div id="ckErr" class="meta" role="alert"></div></form><p class="meta">Your plan starts when we confirm the payment. It shows as pending until then.</p>`);
+}
+
+function bookModal(lang){openModal(`<h2>Add a new book</h2><form id="bookForm" class="stackf"><label class="f">Title<input type="text" id="bkTitle" required></label><label class="f">English title (optional)<input type="text" id="bkEn"></label><label class="f">Writer<input type="text" id="bkAuthor"></label><label class="f">Year published<input type="number" id="bkYear" min="0" max="2100"></label><label class="f">Language<select id="bkLang"><option value="en" ${lang==="en"?"selected":""}>English</option><option value="bn" ${lang==="bn"?"selected":""}>বাংলা</option></select></label><label class="f">Short description<textarea id="bkBlurb" rows="3" maxlength="300"></textarea></label><div class="row"><button class="primary" type="submit">Add book</button><button type="button" data-act="mclose">Cancel</button></div><div id="bkErr" class="meta" role="alert"></div></form>`)}
+async function chapterModal(bid,idx){
+  const c=idx==null?null:chOf(bid).find(x=>x.idx===idx);let body="";
+  if(c){const r=await sb.from("chapter_text").select("body").eq("book_id",bid).eq("idx",idx).maybeSingle();body=(r.data&&r.data.body)||""}
+  openModal(`<h2>${c?"Edit chapter":"Add a chapter"}</h2><form id="chForm" data-b="${esc(bid)}" data-i="${c?c.idx:""}" class="stackf"><label class="f">Chapter title<input type="text" id="chTitle" required value="${esc(c?c.title:"")}"></label><label class="f">Text of the chapter<textarea id="chBody" rows="10" required>${esc(body)}</textarea></label><label class="chk"><input type="checkbox" id="chFree" ${(c?c.free:!chOf(bid).length)?"checked":""}><span>Free for everyone (use for the first chapter only)</span></label><div class="row"><button class="primary" type="submit">Save</button><button type="button" data-act="mclose">Cancel</button></div><div id="chErr" class="meta" role="alert"></div></form>`);
+}
+const slug=t=>{const s=(t||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,40);return s||"book-"+Date.now().toString(36)};
+const logAdmin=(action,target)=>sb.from("audit_log").insert({actor:S.user.id,action,target}).then(()=>{},()=>{});
+
+/* ---------- routing ---------- */
+async function route(){
+  renderNav();const h=location.hash.slice(1)||"home",[v,arg]=h.split("/"),el=$("#view");
+  if(!S.ready){el.innerHTML=`<div class="empty" style="margin-top:40px">Loading…</div>`;return}
+  el.innerHTML=({home:viewHome,library:viewLibrary,plans:viewPlans,account:viewAccount,admin:viewAdmin,privacy:viewPrivacy,book:()=>viewBook(arg)}[v]||viewHome)();
+  window.scrollTo(0,0);
+  if(v==="book"&&bookOf(arg)){await loadTexts(arg);const sc=$("#scr");const cs=chOf(arg),i=P.book===arg?P.ci:(cs[0]?cs[0].idx:0),cur=cs.find(c=>c.idx===i),t=S.texts[arg+":"+i];if(sc&&t)sc.innerHTML=`<div class="script"><h3>${esc(cur?cur.title:"")}</h3><p style="margin-top:8px">${esc(t)}</p></div>`}
+  if(v==="account")fillAccount();if(v==="admin")fillAdmin();
+}
+window.addEventListener("hashchange",route);
+
+/* ---------- events ---------- */
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("[data-act]");if(!t)return;const a=t.dataset.act;
+  if(a==="mbg"){if(e.target===t)closeModal();return}
+  try{
+  if(a==="mclose")closeModal();
+  else if(a==="signup")signupModal();else if(a==="login")loginModal();
+  else if(a==="logout"){pauseAll();P.book=null;renderPlayer();await sb.auth.signOut();toast("Logged out");location.hash="home";await refresh()}
+  else if(a==="forgot"){const em=($("#lgEmail")||{}).value;if(!em){$("#lgErr").textContent="Type your email first.";return}const r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$("#lgErr").textContent=r.error?errMsg(r.error):"We sent a reset link to your email."}
+  else if(a==="play")loadChapter(t.dataset.b,+t.dataset.i);
+  else if(a==="toggle"){if(P.playing)pauseAll();else if(P.audio.src&&!P.tts&&P.audio.currentTime>0){P.playing=true;P.audio.play();renderPlayer()}else if(P.full)loadFull(P.book);else loadChapter(P.book,P.ci)}
+  else if(a==="next")nextChapter();else if(a==="prev"){if(P.full)return;const cs=chOf(P.book),k=cs.findIndex(c=>c.idx===P.ci);if(k>0)loadChapter(P.book,cs[k-1].idx)}
+  else if(a==="choose"){const p=S.plans.find(x=>x.id===t.dataset.p);if(!S.user){toast("Create an account first.");signupModal();return}
+    if(!p.price){const r=await sb.rpc("start_trial");if(r.error)toast(r.error.message.includes("already")?"You already have or had a plan.":errMsg(r.error));else{toast("Free trial started");await refresh()}}else checkoutModal(p.id)}
+  else if(a==="export"){const [p,s,pay,d]=await Promise.all([sb.from("profiles").select("*").eq("id",S.user.id),sb.from("subscriptions").select("*").eq("user_id",S.user.id),sb.from("payments").select("*").eq("user_id",S.user.id),sb.from("data_requests").select("*").eq("user_id",S.user.id)]);
+    const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),email:S.user.email,profile:p.data,subscription:s.data,payments:pay.data,requests:d.data},null,2)],{type:"application/json"});const l=document.createElement("a");l.href=URL.createObjectURL(blob);l.download="my-kothok-data.json";l.click()}
+  else if(a==="erase-ask")openModal(`<h2>Erase your account?</h2><p>This deletes your login, profile, plan and payment records. It cannot be undone.</p><div class="row"><button class="danger" data-act="erase">Yes, erase everything</button><button data-act="mclose">Cancel</button></div>`);
+  else if(a==="erase"){const r=await sb.rpc("erase_me");if(r.error)throw r.error;await sb.auth.signOut();closeModal();toast("Your account was erased");location.hash="home";await refresh()}
+  else if(a==="atab"){S.tab=t.dataset.t;route()}
+  else if(a==="payok"||a==="payno"){if(a==="payok"&&!confirm("Confirm this payment and start the plan?"))return;const r=await sb.rpc("decide_payment",{p_id:t.dataset.id,p_ok:a==="payok"});if(r.error)throw r.error;toast(a==="payok"?"Payment confirmed":"Payment rejected");fillAdmin()}
+  else if(a==="suspend"){const r=await sb.from("profiles").update({suspended:t.dataset.v==="true"}).eq("id",t.dataset.id);if(r.error)throw r.error;fillAdmin()}
+  else if(a==="hide"){const r=await sb.from("books").update({hidden:t.dataset.v==="true"}).eq("id",t.dataset.id);if(r.error)throw r.error;await loadPublic();fillAdmin()}
+  else if(a==="m1"){S.m1=t.dataset.v;fillAdmin()}
+  else if(a==="m2"){S.m2=t.dataset.v;S.mbook=null;fillAdmin()}
+  else if(a==="openbook"){S.mbook=t.dataset.id;fillAdmin();window.scrollTo(0,0)}
+  else if(a==="closebook"){S.mbook=null;fillAdmin()}
+  else if(a==="newbook")bookModal(t.dataset.lang||"en");
+  else if(a==="delfull"){const b=bookOf(t.dataset.id);if(!b||!confirm("Remove the full audio of \""+b.title+"\"?"))return;const r=await sb.from("books").update({full_audio_path:null}).eq("id",b.id);if(r.error)throw r.error;if(b.full_audio_path)sb.storage.from("audio").remove([b.full_audio_path]);await logAdmin("remove full audio",b.title);await loadPublic();toast("Full audio removed");fillAdmin()}
+  else if(a==="playfull")loadFull(t.dataset.b);
+  else if(a==="newch")chapterModal(t.dataset.id,null);
+  else if(a==="editch")chapterModal(t.dataset.b,+t.dataset.i);
+  else if(a==="delch"){const c=chOf(t.dataset.b).find(x=>x.idx===+t.dataset.i);if(!c||!confirm("Remove chapter \""+c.title+"\"? Its text and audio are deleted."))return;const r=await sb.from("chapters").delete().eq("book_id",c.book_id).eq("idx",c.idx);if(r.error)throw r.error;if(c.audio_path)sb.storage.from("audio").remove([c.audio_path]);await logAdmin("remove chapter",c.book_id+" / "+c.title);await loadPublic();toast("Chapter removed");fillAdmin()}
+  else if(a==="delbook"){const b=bookOf(t.dataset.id);if(!b||!confirm("Delete the whole book \""+b.title+"\" with all chapters and audio? This cannot be undone."))return;const paths=chOf(b.id).map(c=>c.audio_path).filter(Boolean);if(b.full_audio_path)paths.push(b.full_audio_path);const r=await sb.from("books").delete().eq("id",b.id);if(r.error)throw r.error;if(paths.length)sb.storage.from("audio").remove(paths);S.mbook=null;await logAdmin("delete book",b.title);await loadPublic();toast("Book deleted");fillAdmin()}
+  else if(a==="ddone"){const r=await sb.from("data_requests").update({status:"done"}).eq("id",t.dataset.id);if(r.error)throw r.error;fillAdmin()}
+  }catch(err){toast(errMsg(err))}
+});
+document.addEventListener("change",async e=>{
+  const t=e.target;try{
+  if(t.dataset.act==="setrole"){if(!confirm("Change this person's role?")){fillAdmin();return}const r=await sb.from("profiles").update({role:t.value}).eq("id",t.dataset.id);if(r.error)throw r.error;await sb.from("audit_log").insert({actor:S.user.id,action:"set role "+t.value,target:t.dataset.id});toast("Role updated");fillAdmin()}
+  else if(t.dataset.up&&t.files[0]){const f=t.files[0],k=t.dataset.up;toast("Uploading…");
+    if(k==="audio"){if(f.size>50*1048576)return toast("File is over 50 MB.");const old=chOf(t.dataset.b).find(c=>c.idx===+t.dataset.i),path=`${t.dataset.b}/${t.dataset.i}-${Date.now()}.mp3`;let r=await sb.storage.from("audio").upload(path,f,{contentType:f.type||"audio/mpeg"});if(r.error)throw r.error;if(old&&old.audio_path)sb.storage.from("audio").remove([old.audio_path]);r=await sb.from("chapters").update({audio_path:path}).eq("book_id",t.dataset.b).eq("idx",+t.dataset.i);if(r.error)throw r.error;await loadPublic()}
+    else if(k==="cover"){const path=`${t.dataset.b}-${Date.now()}.${(f.name.split(".").pop()||"jpg").toLowerCase()}`;let r=await sb.storage.from("covers").upload(path,f,{upsert:true});if(r.error)throw r.error;r=await sb.from("books").update({cover_url:sb.storage.from("covers").getPublicUrl(path).data.publicUrl}).eq("id",t.dataset.b);if(r.error)throw r.error;await loadPublic()}
+    else if(k==="full"){if(f.size>50*1048576)return toast("File is over 50 MB (free plan limit).");const bk=bookOf(t.dataset.b),path=`${t.dataset.b}/full-${Date.now()}.mp3`;let r=await sb.storage.from("audio").upload(path,f,{contentType:f.type||"audio/mpeg"});if(r.error)throw r.error;r=await sb.from("books").update({full_audio_path:path}).eq("id",t.dataset.b);if(r.error)throw r.error;if(bk&&bk.full_audio_path)sb.storage.from("audio").remove([bk.full_audio_path]);await loadPublic()}
+    else if(k==="qr"){const path=`payment-qr-${Date.now()}.${(f.name.split(".").pop()||"png").toLowerCase()}`;let r=await sb.storage.from("covers").upload(path,f);if(r.error)throw r.error;r=await sb.from("settings").upsert({key:"qr_path",value:path});if(r.error)throw r.error;await loadPublic()}
+    toast("Saved");fillAdmin()}
+  }catch(err){toast(errMsg(err))}
+});
+document.addEventListener("submit",async e=>{
+  e.preventDefault();const id=e.target.id;
+  try{
+  if(id==="signupForm"){
+    const handle=$("#suName").value.trim(),email=$("#suEmail").value.trim(),pw=$("#suPw").value;
+    LS.set("kothok.consent",JSON.stringify({marketing:$("#suMkt").checked}));
+    const r=await sb.auth.signUp({email,password:pw,options:{data:{handle},emailRedirectTo:location.origin+location.pathname}});
+    if(r.error){$("#suErr").textContent=errMsg(r.error);return}
+    if(r.data.user&&r.data.user.identities&&r.data.user.identities.length===0){$("#suErr").textContent="This email already has an account. Log in instead.";return}
+    if(r.data.session){closeModal();toast("Welcome to Kothok");location.hash="plans";await refresh()}
+    else openModal(`<h2>Check your email</h2><p>We sent a confirmation link to <b>${esc(email)}</b>. Open it, then come back and log in.</p><div class="row"><button class="primary" data-act="login">Log in</button></div>`);
+  }else if(id==="loginForm"){
+    const r=await sb.auth.signInWithPassword({email:$("#lgEmail").value.trim(),password:$("#lgPw").value});
+    if(r.error){$("#lgErr").textContent=errMsg(r.error);return}
+    closeModal();toast("Welcome back");await refresh();
+  }else if(id==="checkoutForm"){
+    const r=await sb.rpc("submit_payment",{p_plan:e.target.dataset.p,p_sender:$("#ckSender").value,p_txn:$("#ckTxn").value});
+    if(r.error){$("#ckErr").textContent=errMsg(r.error);return}
+    closeModal();toast("Payment sent. Waiting for confirmation.");location.hash="account";route();
+  }else if(id==="bookForm"){
+    if(!isSuper())return;const title=$("#bkTitle").value.trim(),en=$("#bkEn").value.trim(),lang=$("#bkLang").value,yr=parseInt($("#bkYear").value,10);let sid=slug(en||title);if(bookOf(sid))sid+="-"+Date.now().toString(36).slice(-4);
+    const hue=Math.floor(Math.random()*360),sort=S.books.reduce((m,b)=>Math.max(m,b.sort||0),0)+1;
+    const r=await sb.from("books").insert({id:sid,title,en_title:en||null,author:$("#bkAuthor").value.trim(),pub_year:isNaN(yr)?null:yr,lang,blurb:$("#bkBlurb").value.trim(),color1:`hsl(${hue},55%,28%)`,color2:`hsl(${(hue+40)%360},60%,45%)`,glyph:Array.from(title).slice(0,2).join(""),sort});
+    if(r.error){$("#bkErr").textContent=errMsg(r.error);return}
+    await logAdmin("add book",title);await loadPublic();S.m1="catalog";S.m2=lang;S.mbook=sid;closeModal();toast("Book added. Now add its chapters.");fillAdmin();
+  }else if(id==="detailForm"){
+    if(!isSuper())return;const yr=parseInt($("#dtYear").value,10);
+    const r=await sb.from("books").update({title:$("#dtTitle").value.trim(),en_title:$("#dtEn").value.trim()||null,author:$("#dtAuthor").value.trim(),pub_year:isNaN(yr)?null:yr,blurb:$("#dtBlurb").value.trim()}).eq("id",e.target.dataset.id);
+    if(r.error)throw r.error;await logAdmin("edit book details",e.target.dataset.id);await loadPublic();toast("Details saved");fillAdmin();
+  }else if(id==="payNoteForm"){
+    if(!isSuper())return;const r=await sb.from("settings").upsert({key:"pay_note",value:$("#pnNote").value.trim()});
+    if(r.error)throw r.error;await loadPublic();toast("Payment note saved");fillAdmin();
+  }else if(id==="chForm"){
+    if(!isSuper())return;const bid=e.target.dataset.b,title=$("#chTitle").value.trim(),body=$("#chBody").value.trim(),free=$("#chFree").checked,cur=e.target.dataset.i;
+    if(cur===""){const idx=chOf(bid).reduce((m,c)=>Math.max(m,c.idx),-1)+1;
+      let r=await sb.from("chapters").insert({book_id:bid,idx,title,free});if(r.error){$("#chErr").textContent=errMsg(r.error);return}
+      r=await sb.from("chapter_text").insert({book_id:bid,idx,body});if(r.error){await sb.from("chapters").delete().eq("book_id",bid).eq("idx",idx);$("#chErr").textContent=errMsg(r.error);return}
+      await logAdmin("add chapter",bid+" / "+title);
+    }else{
+      let r=await sb.from("chapters").update({title,free}).eq("book_id",bid).eq("idx",+cur);if(r.error){$("#chErr").textContent=errMsg(r.error);return}
+      r=await sb.from("chapter_text").upsert({book_id:bid,idx:+cur,body});if(r.error){$("#chErr").textContent=errMsg(r.error);return}
+      delete S.texts[bid+":"+cur];await logAdmin("edit chapter",bid+" / "+title);
+    }
+    await loadPublic();closeModal();toast("Chapter saved");fillAdmin();
+  }else if(id==="profileForm"){
+    const r=await sb.from("profiles").update({handle:$("#pfName").value.trim(),marketing:$("#pfMkt").checked}).eq("id",S.user.id);
+    if(r.error)throw r.error;toast("Saved");await refresh();
+  }else if(id==="dsrForm"){
+    const r=await sb.from("data_requests").insert({user_id:S.user.id,kind:$("#dsrKind").value,note:$("#dsrNote").value.trim()});
+    if(r.error)throw r.error;toast("Request sent. We reply within 30 days.");$("#dsrNote").value="";fillAccount();
+  }}catch(err){toast(errMsg(err))}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
+sb.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY"){openModal(`<h2>Set a new password</h2><form id="newpwForm" class="stackf"><label class="f">New password<input type="password" id="npw" minlength="8" required></label><button class="primary" type="submit">Save</button></form>`)}});
+document.addEventListener("submit",async e=>{if(e.target.id!=="newpwForm")return;e.preventDefault();const r=await sb.auth.updateUser({password:$("#npw").value});if(r.error)toast(errMsg(r.error));else{closeModal();toast("Password changed")}});
+
+(async function init(){
+  try{await Promise.all([loadPublic(),loadUser()])}catch(e){console.error(e)}
+  S.ready=true;renderNav();await route();
+})();
