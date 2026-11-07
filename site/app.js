@@ -13,7 +13,7 @@ const planName=id=>(S.plans.find(p=>p.id===id)||{}).name||id;
 const bookOf=id=>S.books.find(b=>b.id===id),chOf=id=>S.chs.filter(c=>c.book_id===id).sort((a,b)=>a.idx-b.idx);
 const canPlay=c=>c.free||active()||isAdmin();
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;t.setAttribute("role","status");document.body.append(t);setTimeout(()=>t.remove(),3200)}
-function errMsg(e){const m=(e&&e.message)||String(e);if(/Invalid login/i.test(m))return"Wrong email or password.";if(/Email not confirmed/i.test(m))return"Please confirm your email first. Check your inbox for the link.";if(/already registered/i.test(m))return"This email already has an account. Log in instead.";if(/duplicate key/i.test(m))return"This transaction ID was already submitted.";if(/rate limit/i.test(m))return"Too many emails sent. Please wait a few minutes and try again.";return m}
+function errMsg(e){const m=(e&&e.message)||String(e);if(/Invalid login/i.test(m))return"Wrong email or password.";if(/Email not confirmed/i.test(m))return"Please confirm your email first. Check your inbox for the link.";if(/already registered/i.test(m))return"This email already has an account. Log in instead.";if(/duplicate key/i.test(m))return"This transaction ID was already submitted.";if(/over_email_send_rate_limit|email rate limit/i.test(m))return"Too many emails were sent. Please wait a few minutes and try again.";if(/over_request_rate_limit|request rate limit|too many requests/i.test(m))return"Too many attempts from this connection. Wait 5 minutes, then press the button once.";if(/context deadline|timeout|504/i.test(m))return"The server is busy. Wait a minute, then try once more.";return m}
 function openModal(h){$("#modal").innerHTML=`<div class="modal" data-act="mbg"><div class="box" role="dialog" aria-modal="true">${h}</div></div>`;const f=$("#modal input");if(f)f.focus()}
 const closeModal=()=>{$("#modal").innerHTML=""};
 
@@ -232,6 +232,7 @@ document.addEventListener("click",async e=>{
   if(a==="mclose")closeModal();
   else if(a==="signup")signupModal();else if(a==="login")loginModal();
   else if(a==="logout"){pauseAll();P.book=null;renderPlayer();await sb.auth.signOut();toast("Logged out");location.hash="home";await refresh()}
+  else if(a==="resend"){if(t.disabled)return;t.disabled=true;const r=await sb.auth.resend({type:"signup",email:t.dataset.email,options:{emailRedirectTo:location.origin+location.pathname}});const m=$("#rsMsg");if(r.error){if(m)m.textContent=errMsg(r.error);setTimeout(()=>{t.disabled=false},30000)}else{if(m)m.textContent="Sent again. It can take a minute.";setTimeout(()=>{t.disabled=false},60000)}}
   else if(a==="forgot"){const em=($("#lgEmail")||{}).value;if(!em){$("#lgErr").textContent="Type your email first.";return}const r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$("#lgErr").textContent=r.error?errMsg(r.error):"We sent a reset link to your email."}
   else if(a==="play")loadChapter(t.dataset.b,+t.dataset.i);
   else if(a==="toggle"){if(P.playing)pauseAll();else if(P.audio.src&&!P.tts&&P.audio.currentTime>0){P.playing=true;P.audio.play();renderPlayer()}else if(P.full)loadFull(P.book);else loadChapter(P.book,P.ci)}
@@ -273,6 +274,7 @@ document.addEventListener("change",async e=>{
 });
 document.addEventListener("submit",async e=>{
   e.preventDefault();const id=e.target.id;
+  const frm=e.target;if(frm.dataset.busy==="1")return;frm.dataset.busy="1";const sbtn=frm.querySelector("button[type=submit]"),sold=sbtn&&sbtn.textContent;if(sbtn){sbtn.disabled=true;sbtn.textContent="Please wait…"}
   try{
   if(id==="signupForm"){
     const handle=$("#suName").value.trim(),email=$("#suEmail").value.trim(),pw=$("#suPw").value;
@@ -281,7 +283,7 @@ document.addEventListener("submit",async e=>{
     if(r.error){$("#suErr").textContent=errMsg(r.error);return}
     if(r.data.user&&r.data.user.identities&&r.data.user.identities.length===0){$("#suErr").textContent="This email already has an account. Log in instead.";return}
     if(r.data.session){closeModal();toast("Welcome to Kothok");location.hash="plans";await refresh()}
-    else openModal(`<h2>Check your email</h2><p>We sent a confirmation link to <b>${esc(email)}</b>. Open it, then come back and log in.</p><div class="row"><button class="primary" data-act="login">Log in</button></div>`);
+    else openModal(`<h2>Check your email</h2><p>We sent a confirmation link to <b>${esc(email)}</b>. Open it, then come back and log in. No email after a minute? Check spam, then press Resend once.</p><div class="row"><button class="primary" data-act="login">Log in</button><button data-act="resend" data-email="${esc(email)}">Resend email</button></div><div id="rsMsg" class="meta" role="status"></div>`);
   }else if(id==="loginForm"){
     const r=await sb.auth.signInWithPassword({email:$("#lgEmail").value.trim(),password:$("#lgPw").value});
     if(r.error){$("#lgErr").textContent=errMsg(r.error);return}
@@ -321,7 +323,7 @@ document.addEventListener("submit",async e=>{
   }else if(id==="dsrForm"){
     const r=await sb.from("data_requests").insert({user_id:S.user.id,kind:$("#dsrKind").value,note:$("#dsrNote").value.trim()});
     if(r.error)throw r.error;toast("Request sent. We reply within 30 days.");$("#dsrNote").value="";fillAccount();
-  }}catch(err){toast(errMsg(err))}
+  }}catch(err){toast(errMsg(err))}finally{frm.dataset.busy="";if(sbtn&&sbtn.isConnected){sbtn.disabled=false;sbtn.textContent=sold}}
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal()});
 sb.auth.onAuthStateChange(ev=>{if(ev==="PASSWORD_RECOVERY"){openModal(`<h2>Set a new password</h2><form id="newpwForm" class="stackf"><label class="f">New password<input type="password" id="npw" minlength="8" required></label><button class="primary" type="submit">Save</button></form>`)}});
