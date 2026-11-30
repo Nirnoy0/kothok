@@ -32,8 +32,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .top .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:10px}
 .brand{font-family:var(--display);font-weight:800;font-size:1.3rem;text-decoration:none;color:var(--ink);display:flex;align-items:center;gap:8px}
 .brand svg{width:32px;height:32px;flex:none}
-.brand small{align-self:center}
-.brand small{font-size:.8rem;color:var(--muted);font-weight:600}
+.brand span{font-size:1.5rem;line-height:1}
 nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
 nav a{padding:6px 12px;border-radius:99px;text-decoration:none;color:var(--muted);font-weight:500}
 nav a[aria-current="page"]{background:var(--ink);color:var(--bg)}
@@ -135,7 +134,7 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--muted);fo
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head><body>
-<header class="top"><div class="wrap"><a class="brand" href="#home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6h24c8.3 0 15 6.7 15 15v12c0 8.3-6.7 15-15 15H30L17 60V48C10.5 46.5 5 40.5 5 33V21C5 12.7 11.7 6 20 6z" fill="var(--accent)"/><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M17 23v8" stroke="var(--accent-ink)"/><path d="M25 18v18" stroke="var(--accent-ink)"/><path d="M33 12v30" stroke="var(--ember)"/><path d="M41 21v12" stroke="var(--accent-ink)"/><path d="M49 24v6" stroke="var(--accent-ink)"/></g></svg><span>কথক</span> <small>Kothok</small></a><nav id="nav" aria-label="Main"></nav><div class="acct" id="acct"></div></div></header>
+<header class="top"><div class="wrap"><a class="brand" href="#home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6h24c8.3 0 15 6.7 15 15v12c0 8.3-6.7 15-15 15H30L17 60V48C10.5 46.5 5 40.5 5 33V21C5 12.7 11.7 6 20 6z" fill="var(--accent)"/><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M17 23v8" stroke="var(--accent-ink)"/><path d="M25 18v18" stroke="var(--accent-ink)"/><path d="M33 12v30" stroke="var(--ember)"/><path d="M41 21v12" stroke="var(--accent-ink)"/><path d="M49 24v6" stroke="var(--accent-ink)"/></g></svg><span>কথক</span></a><nav id="nav" aria-label="Main"></nav><div class="acct" id="acct"></div></div></header>
 <main class="wrap" id="view"></main>
 <footer><div class="wrap">Kothok audiobooks. Some chapters are read aloud by synthetic (AI) voices. <a href="#privacy">Privacy notice (PDPA 2026)</a></div></footer>
 <div id="player" class="player" hidden></div><div id="modal"></div>
