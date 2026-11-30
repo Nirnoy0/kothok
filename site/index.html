@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-bg="hero"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kothok Audiobooks</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0A7A5A">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -10,6 +10,7 @@
   --bg:#F2F5F3; --surface:#FFFFFF; --surface2:#E8EEEB; --ink:#10201E; --muted:#4C5E5A; --line:#D3DCD8;
   --accent:#0A7A5A; --accent-ink:#FFFFFF; --ember:#D24A1A; --ember-ink:#FFFFFF;
   --ok:#0A7A5A; --warn:#9A5B00; --danger:#B42318; --shadow:0 1px 2px rgba(16,32,30,.08),0 8px 24px rgba(16,32,30,.06);
+  --hero:#0F2A24; --hero-ink:#EAF3EF; --hero-mut:#B6CCC4;
   --display:"Bricolage Grotesque","Hind Siliguri",system-ui,sans-serif; --body:"Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -21,7 +22,7 @@
   --accent:#3FC79B; --accent-ink:#06221A; --ember:#FF7A4A; --ember-ink:#2A0E03;
   --ok:#3FC79B; --warn:#F0B14D; --danger:#FF8A7A; --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3); color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--body);padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--body);padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 a{color:var(--accent)} h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
 h1{font-size:clamp(2rem,5.5vw,3.5rem);font-weight:800;letter-spacing:-.02em}
 h2{font-size:1.6rem;font-weight:800;letter-spacing:-.01em} h3{font-size:1.15rem;font-weight:600}
@@ -29,15 +30,18 @@ p{margin:0}
 .wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
-.top .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:10px}
+.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:8px}
 .brand{font-family:var(--display);font-weight:800;font-size:1.3rem;text-decoration:none;color:var(--ink);display:flex;align-items:center;gap:8px}
 .brand svg{width:32px;height:32px;flex:none}
-.brand span{font-size:1.5rem;line-height:1}
-nav{display:flex;gap:4px;flex-wrap:wrap;flex:1}
-nav a{padding:6px 12px;border-radius:99px;text-decoration:none;color:var(--muted);font-weight:500}
+.brand span{font-size:1.35rem;line-height:1}
+nav{display:flex;gap:2px;flex-wrap:wrap;flex:none;margin-left:auto;justify-content:flex-end}
+nav a{padding:4px 10px;border-radius:99px;text-decoration:none;color:var(--muted);font-weight:500;font-size:.82rem}
 nav a[aria-current="page"]{background:var(--ink);color:var(--bg)}
 nav a:hover{color:var(--ink)}
-.acct{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.acct{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.uic{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;color:var(--ink);text-decoration:none;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.uic:hover{border-color:var(--muted)}
+.acct .sm{font-size:.78rem;min-height:30px;padding:2px 10px}
 button,.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 16px;border-radius:10px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:40px}
 button:hover{border-color:var(--muted)}
 button.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
@@ -114,7 +118,26 @@ td.num{font-variant-numeric:tabular-nums}
 .prose{max-width:70ch;display:flex;flex-direction:column;gap:14px}
 .prose h3{margin-top:12px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(110px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;z-index:50;max-width:90vw}
-footer{border-top:1px solid var(--line);padding-block:24px;color:var(--muted);font-size:.9rem}
+html{overflow-x:clip}
+/* Background styles. Pick one in config.js: BG_STYLE = "hero" | "soft" | "flat" */
+html[data-bg="hero"] .hero{position:relative;padding-block:56px 48px;color:var(--hero-ink)}
+html[data-bg="hero"] .hero::before{content:"";position:absolute;inset:0 calc(50% - 50vw);background:var(--hero);z-index:-1}
+html[data-bg="hero"] .hero h1{color:var(--hero-ink)}
+html[data-bg="hero"] .hero p.lead{color:var(--hero-mut)}
+html[data-bg="hero"] .hero .btn:not(.play),html[data-bg="hero"] .hero button.ghost{background:transparent;color:var(--hero-ink);border-color:rgba(255,255,255,.4)}
+html[data-bg="hero"] .hero button.primary{background:#CDEBDD;color:#0F2A24}
+html[data-bg="soft"] body{background:radial-gradient(900px 420px at 88% -60px,color-mix(in srgb,var(--accent) 16%,transparent),transparent 70%),radial-gradient(700px 360px at 0 8%,color-mix(in srgb,var(--ember) 9%,transparent),transparent 70%),var(--bg);background-attachment:fixed}
+footer.site{margin-top:56px;background:#0F2A24;color:#B6CCC4;padding-block:48px 28px;font-size:.9rem;--accent:#3FC79B;--accent-ink:#06221A;--ember:#FF7A4A}
+footer.site a,footer.site button{color:#EAF3EF;text-decoration:none;padding-block:3px}
+footer.site a:hover,footer.site button:hover{text-decoration:underline}
+footer.site button{background:none;border:0;padding-inline:0;min-height:0;font-weight:400;border-radius:0}
+.ftgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px}
+.ftgrid h4{margin:0 0 10px;font:600 .72rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:#7FA79A}
+.ftgrid .col{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.ftbrand .brand{color:#fff}.ftbrand p{margin-top:10px;max-width:30ch}
+.ftbase{margin-top:36px;padding-top:18px;border-top:1px solid rgba(255,255,255,.14);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.8rem}
+@media (max-width:640px){.top .wrap{row-gap:6px}.acct{order:2;margin-left:auto}nav{order:3;flex-basis:100%;margin-left:0;justify-content:flex-start}}
+@media (max-width:760px){.ftgrid{grid-template-columns:1fr 1fr}.ftbrand{grid-column:1/-1}}
 .cover::before{content:"";position:absolute;inset:0 auto 0 0;width:7%;background:linear-gradient(90deg,rgba(0,0,0,.3),rgba(255,255,255,.07));pointer-events:none}
 .payqr{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}.payqr img{background:#fff;padding:8px;border-radius:12px;max-width:100%;height:auto}
 .cover.img::after{display:none}.cover .emb{width:56%;color:#E2B26B;margin-top:2%}
@@ -136,7 +159,12 @@ footer{border-top:1px solid var(--line);padding-block:24px;color:var(--muted);fo
 </head><body>
 <header class="top"><div class="wrap"><a class="brand" href="#home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6h24c8.3 0 15 6.7 15 15v12c0 8.3-6.7 15-15 15H30L17 60V48C10.5 46.5 5 40.5 5 33V21C5 12.7 11.7 6 20 6z" fill="var(--accent)"/><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M17 23v8" stroke="var(--accent-ink)"/><path d="M25 18v18" stroke="var(--accent-ink)"/><path d="M33 12v30" stroke="var(--ember)"/><path d="M41 21v12" stroke="var(--accent-ink)"/><path d="M49 24v6" stroke="var(--accent-ink)"/></g></svg><span>কথক</span></a><nav id="nav" aria-label="Main"></nav><div class="acct" id="acct"></div></div></header>
 <main class="wrap" id="view"></main>
-<footer><div class="wrap">Kothok audiobooks. Some chapters are read aloud by synthetic (AI) voices. <a href="#privacy">Privacy notice (PDPA 2026)</a></div></footer>
+<footer class="site"><div class="wrap"><div class="ftgrid">
+<div class="ftbrand"><a class="brand" href="#home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6h24c8.3 0 15 6.7 15 15v12c0 8.3-6.7 15-15 15H30L17 60V48C10.5 46.5 5 40.5 5 33V21C5 12.7 11.7 6 20 6z" fill="var(--accent)"/><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M17 23v8" stroke="var(--accent-ink)"/><path d="M25 18v18" stroke="var(--accent-ink)"/><path d="M33 12v30" stroke="var(--ember)"/><path d="M41 21v12" stroke="var(--accent-ink)"/><path d="M49 24v6" stroke="var(--accent-ink)"/></g></svg><span>কথক</span></a><p>Stories in Bangla &amp; English, made for listening.</p></div>
+<div class="col"><h4>Explore</h4><a href="#library">Library</a><a href="#plans">Plans</a></div>
+<div class="col"><h4>Account</h4><span id="ftacct" class="col"></span></div>
+<div class="col"><h4>Trust</h4><a href="#privacy">Privacy notice (PDPA 2026)</a><a href="#terms">Terms and payments</a></div>
+</div><div class="ftbase"><span>© <span id="yr">2026</span> Kothok</span><span>Some chapters are read aloud by synthetic (AI) voices.</span></div></div></footer>
 <div id="player" class="player" hidden></div><div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>

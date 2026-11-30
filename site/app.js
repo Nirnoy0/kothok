@@ -42,7 +42,11 @@ async function refresh(){await loadUser();renderNav();await route()}
 function renderNav(){
   const h=location.hash.slice(1)||"home",cur=x=>h===x||h.startsWith(x+"/")?' aria-current="page"':"";
   $("#nav").innerHTML=`<a href="#home"${cur("home")}>Home</a><a href="#library"${cur("library")+(h.startsWith("book")?' aria-current="page"':"")}>Library</a><a href="#plans"${cur("plans")}>Plans</a><a href="#account"${cur("account")}>Account</a>${isAdmin()?`<a href="#admin"${cur("admin")}>Admin</a>`:""}`;
-  $("#acct").innerHTML=S.user?`<span class="meta">${esc(S.profile?.handle||S.user.email)}${isAdmin()?` <span class="pill">${role().replace("_"," ")}</span>`:""}</span><button data-act="logout">Log out</button>`:`<button data-act="login">Log in</button><button class="primary" data-act="signup">Sign up</button>`;
+  document.documentElement.dataset.bg=(window.KOTHOK&&window.KOTHOK.BG_STYLE)||"hero";
+  const ic='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>';
+  $("#acct").innerHTML=S.user?`<a class="uic" href="#account" title="${esc(S.profile?.handle||S.user.email)}" aria-label="Your account">${ic}</a><button class="sm ghost" data-act="logout">Log out</button>`:`<button class="uic" data-act="login" aria-label="Log in or sign up" title="Log in / Sign up">${ic}</button>`;
+  const fa=$("#ftacct");if(fa)fa.innerHTML=S.user?`<a href="#account">Your account</a><button data-act="logout">Log out</button>`:`<button data-act="login">Log in</button><button data-act="signup">Sign up</button>`;
+  const yr=$("#yr");if(yr)yr.textContent=new Date().getFullYear();
 }
 function cover(b,cls=""){
   if(b.cover_url)return `<div class="cover img ${cls}" style="background:center/cover url('${esc(b.cover_url)}')"></div>`;
@@ -54,7 +58,7 @@ function bookCard(b){const n=chOf(b.id).length;return `<div class="card book"><a
 /* ---------- views ---------- */
 function viewHome(){
   const bs=S.books.slice(0,3);
-  return `<section class="hero"><div><h1>Stories to listen to, in English and বাংলা</h1><p class="lead">Famous books read aloud. Listen free to chapter 1 of every title, or subscribe for a set number of days and hear everything.</p><div class="cta"><a class="btn play" href="#library">Browse the library</a>${S.user?"":`<button class="primary" data-act="signup">Create an account</button>`}<a class="btn" href="#plans">See plans</a></div></div><div class="stack" aria-hidden="true">${bs.map(b=>cover(b)).join("")}</div></section>
+  return `<section class="hero"><div><h1>Stories to listen to, in English and বাংলা</h1><p class="lead">Famous books read aloud. Listen free to chapter 1 of every title, or subscribe for a set number of days and hear everything.</p><div class="cta"><a class="btn play" href="#library">Browse the library</a>${S.user?`<a class="btn" href="#plans">See plans</a>`:`<button class="primary" data-act="signup">Sign up free</button><button class="ghost" data-act="login">Log in</button>`}</div></div><div class="stack" aria-hidden="true">${bs.map(b=>cover(b)).join("")}</div></section>
   <section class="block"><h2>Start here</h2><div class="grid" style="margin-top:16px">${S.books.slice(0,4).map(bookCard).join("")}</div></section>`;
 }
 function viewLibrary(){
@@ -91,6 +95,13 @@ async function fillAccount(){
   if(a&&pay.data&&pay.data.length)a.innerHTML=`<h3 style="margin-top:12px">Payments</h3><div class="tablewrap"><table><tr><th>Date</th><th>Plan</th><th>Txn ID</th><th>Status</th></tr>${pay.data.map(x=>`<tr><td>${fmtD(x.created_at)}</td><td>${esc(planName(x.plan_id))}</td><td>${esc(x.txn)}</td><td><span class="pill ${x.status==="confirmed"?"ok":x.status==="pending"?"warn":"bad"}">${x.status}</span></td></tr>`).join("")}</table></div>`;
   if(d&&dsr.data&&dsr.data.length)d.innerHTML=`<h3 style="margin-top:12px">Your requests</h3><div class="tablewrap"><table><tr><th>Sent</th><th>Type</th><th>Due</th><th>Status</th></tr>${dsr.data.map(x=>`<tr><td>${fmtD(x.created_at)}</td><td>${esc(x.kind)}</td><td>${fmtD(x.due_at)}</td><td>${esc(x.status)}</td></tr>`).join("")}</table></div>`;
 }
+function viewTerms(){return `<section class="block prose"><h1 style="font-size:2.2rem">Terms and payments</h1><p class="meta">Draft. Have your lawyer review it before launch.</p>
+<h3>Plans</h3><p>You pay once for a set number of days. Plans do not renew by themselves. Chapter 1 of every title is free to listen to.</p>
+<h3>How payment works</h3><p>Pay by QR code, then enter the sender number or account and the transaction ID. Your access starts after an admin confirms the payment. The days count from that confirmation.</p>
+<h3>Refunds</h3><p>Add your refund rules here before launch.</p>
+<h3>Audio and text</h3><p>Some chapters are read aloud by synthetic (AI) voices. Books and recordings are for your personal listening only. Do not copy or share them.</p>
+<h3>Your account</h3><p>Keep your password private. You can download, correct or erase your data from the Account page. See the <a href="#privacy">privacy notice</a>.</p>
+<h3>Contact</h3><p>Add your support contact here before launch.</p></section>`}
 function viewPrivacy(){return `<section class="block prose"><h1 style="font-size:2.2rem">Privacy notice</h1><p class="meta">Version ${CONSENT_V}. Written to follow the Personal Data Protection Act 2026 of Bangladesh. Have your lawyer review it before launch.</p>
 <h3>What we collect</h3><p>Your email, a display name, your plan and payment records (sender number or account and transaction ID), and your consent record.</p><h3>Why</h3><p>To run your account, confirm payments, and keep records the law requires. Marketing emails only if you tick the optional box.</p><h3>Who sees it</h3><p>Admins see display names and plans. Only the Super Admin sees payment records. Your email is not shown to other users.</p><h3>Your rights</h3><p>Download, correct or erase your data from the Account page. Written requests are answered within 30 days.</p><h3>Children</h3><p>If you are under 18, a parent or guardian must agree before you sign up.</p><h3>Contact</h3><p>Add your data protection contact here before launch.</p></section>`}
 
@@ -217,7 +228,7 @@ const logAdmin=(action,target)=>sb.from("audit_log").insert({actor:S.user.id,act
 async function route(){
   renderNav();const h=location.hash.slice(1)||"home",[v,arg]=h.split("/"),el=$("#view");
   if(!S.ready){el.innerHTML=`<div class="empty" style="margin-top:40px">Loading…</div>`;return}
-  el.innerHTML=({home:viewHome,library:viewLibrary,plans:viewPlans,account:viewAccount,admin:viewAdmin,privacy:viewPrivacy,book:()=>viewBook(arg)}[v]||viewHome)();
+  el.innerHTML=({home:viewHome,library:viewLibrary,plans:viewPlans,account:viewAccount,admin:viewAdmin,privacy:viewPrivacy,terms:viewTerms,book:()=>viewBook(arg)}[v]||viewHome)();
   window.scrollTo(0,0);
   if(v==="book"&&bookOf(arg)){await loadTexts(arg);const sc=$("#scr");const cs=chOf(arg),i=P.book===arg?P.ci:(cs[0]?cs[0].idx:0),cur=cs.find(c=>c.idx===i),t=S.texts[arg+":"+i];if(sc&&t)sc.innerHTML=`<div class="script"><h3>${esc(cur?cur.title:"")}</h3><p style="margin-top:8px">${esc(t)}</p></div>`}
   if(v==="account")fillAccount();if(v==="admin")fillAdmin();
