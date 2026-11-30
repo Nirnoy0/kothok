@@ -41,48 +41,52 @@ async function refresh(){await loadUser();renderNav();await route()}
 /* ---------- shell ---------- */
 function renderNav(){
   const h=location.hash.slice(1)||"home",cur=x=>h===x||h.startsWith(x+"/")?' aria-current="page"':"";
-  $("#nav").innerHTML=`<a href="#home"${cur("home")}>Home</a><a href="#library"${cur("library")+(h.startsWith("book")?' aria-current="page"':"")}>Library</a><a href="#plans"${cur("plans")}>Plans</a><a href="#account"${cur("account")}>Account</a>${isAdmin()?`<a href="#admin"${cur("admin")}>Admin</a>`:""}`;
+  $("#nav").innerHTML=`<a href="#library"${cur("library")+(h.startsWith("book")?' aria-current="page"':"")}>Library</a><a href="#plans"${cur("plans")}>Plans</a>${isAdmin()?`<a href="#admin"${cur("admin")}>Admin</a>`:""}`;
   document.documentElement.dataset.bg=(window.KOTHOK&&window.KOTHOK.BG_STYLE)||"hero";
   const ic='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>';
   $("#acct").innerHTML=S.user?`<a class="uic" href="#account" title="${esc(S.profile?.handle||S.user.email)}" aria-label="Your account">${ic}</a><button class="sm ghost" data-act="logout">Log out</button>`:`<button class="uic" data-act="login" aria-label="Log in or sign up" title="Log in / Sign up">${ic}</button>`;
   const fa=$("#ftacct");if(fa)fa.innerHTML=S.user?`<a href="#account">Your account</a><button data-act="logout">Log out</button>`:`<button data-act="login">Log in</button><button data-act="signup">Sign up</button>`;
   const yr=$("#yr");if(yr)yr.textContent=new Date().getFullYear();
 }
+function band(eyebrow,title,sub="",extra=""){return `<div class="pagehead"><span class="eyebrow">${eyebrow}</span><h1>${title}</h1>${sub?`<p class="lead">${sub}</p>`:""}${extra}</div>`}
+function libFilter(){const l=(document.querySelector('[data-act="libf"][aria-pressed="true"]')||{dataset:{l:"all"}}).dataset.l,q=(($("#libq")||{}).value||"").trim().toLowerCase();let any=false;document.querySelectorAll(".shelf").forEach(s=>{const lm=l==="all"||s.dataset.lang===l;let n=0;s.querySelectorAll(".card.book").forEach(c=>{const m=lm&&(!q||c.dataset.s.includes(q));c.hidden=!m;if(m)n++});s.hidden=!n;if(n)any=true});const e=$("#libempty");if(e)e.hidden=any||!S.books.length}
 function cover(b,cls=""){
   if(b.cover_url)return `<div class="cover img ${cls}" style="background:center/cover url('${esc(b.cover_url)}')"></div>`;
   return `<div class="cover ${cls}" style="background:linear-gradient(150deg,${esc(b.color1||"#14516B")},${esc(b.color2||"#3AA1A0")})"><span class="g">${esc(b.glyph||b.title[0])}</span><span><span class="t">${esc(b.en_title||b.title)}</span><br><span class="a">${esc(b.author||"")}</span></span></div>`;
 }
 const LANGN={en:"English",bn:"বাংলা"};
-function bookCard(b){const n=chOf(b.id).length;return `<div class="card book"><a class="cl" href="#book/${esc(b.id)}">${cover(b)}<div><h3>${esc(b.title)}</h3><div class="meta">${esc(b.author||"")}</div></div></a><div class="meta"><span class="pill">${LANGN[b.lang]}</span><span>${n} chapters</span></div></div>`}
+function bookCard(b){const n=chOf(b.id).length;return `<div class="card book" data-s="${esc((b.title+" "+(b.en_title||"")+" "+(b.author||"")).toLowerCase())}"><a class="cl" href="#book/${esc(b.id)}">${cover(b)}<div><h3>${esc(b.title)}</h3><div class="meta">${esc(b.author||"")}</div></div></a><div class="meta"><span class="pill">${LANGN[b.lang]}</span><span>${n} chapters</span></div></div>`}
 
 /* ---------- views ---------- */
 function viewHome(){
   const bs=S.books.slice(0,3);
   return `<section class="hero"><div><h1>Stories to listen to, in English and বাংলা</h1><p class="lead">Famous books read aloud. Listen free to chapter 1 of every title, or subscribe for a set number of days and hear everything.</p><div class="cta"><a class="btn play" href="#library">Browse the library</a>${S.user?`<a class="btn" href="#plans">See plans</a>`:`<button class="primary" data-act="signup">Sign up free</button><button class="ghost" data-act="login">Log in</button>`}</div></div><div class="stack" aria-hidden="true">${bs.map(b=>cover(b)).join("")}</div></section>
-  <section class="block"><h2>Start here</h2><div class="grid" style="margin-top:16px">${S.books.slice(0,4).map(bookCard).join("")}</div></section>`;
+  <section class="block"><div class="shelfhead" style="margin-top:0"><h2>Start here</h2><a href="#library" class="meta">See all</a></div><div class="grid">${S.books.slice(0,4).map(bookCard).join("")}</div></section>
+  <section class="block"><h2>How it works</h2><div class="steps"><div class="step"><b>1</b><h3>Listen free</h3><p>Chapter 1 of every title is free to play.</p></div><div class="step"><b>2</b><h3>Choose a plan</h3><p>Pay once for a set number of days. No auto-renewal.</p></div><div class="step"><b>3</b><h3>Pay by QR</h3><p>Scan the QR, send the transaction ID, and your plan starts when we confirm.</p></div></div></section>
+  ${S.user?"":`<section class="block"><div class="ctaband"><div><h2>Start with a free chapter</h2><p>Pick any title and press play. Make an account when you want to hear the rest.</p></div><div class="row"><a class="btn play" href="#library">Browse the library</a><button class="primary" data-act="signup">Sign up free</button></div></div></section>`}`;
 }
 function viewLibrary(){
-  const shelf=l=>{const bs=S.books.filter(b=>b.lang===l);return bs.length?`<div class="shelf"><div class="shelfhead"><h2>${l==="en"?"English books":"বাংলা বই"}</h2><span class="meta">${bs.length} titles</span></div><div class="grid">${bs.map(bookCard).join("")}</div></div>`:""};
-  return `<section class="block"><h1 style="font-size:2.2rem">Library</h1>${shelf("en")}${shelf("bn")}${S.books.length?"":`<div class="empty">No books yet.</div>`}</section>`;
+  const shelf=l=>{const bs=S.books.filter(b=>b.lang===l);return bs.length?`<div class="shelf" data-lang="${l}"><div class="shelfhead"><h2>${l==="en"?"English books":"বাংলা বই"}</h2><span class="meta">${bs.length} titles</span></div><div class="grid">${bs.map(bookCard).join("")}</div></div>`:""};
+  return `${band("Library","Find your next story","Chapter 1 of every title is free.",`<div class="libtools"><div class="chips" role="group" aria-label="Language"><button aria-pressed="true" data-act="libf" data-l="all">All</button><button aria-pressed="false" data-act="libf" data-l="en">English</button><button aria-pressed="false" data-act="libf" data-l="bn">বাংলা</button></div><input type="search" id="libq" placeholder="Search title or author" aria-label="Search the library"></div>`)}<section class="block" style="padding-top:8px">${shelf("en")}${shelf("bn")}${S.books.length?"":`<div class="empty">No books yet.</div>`}<div class="empty" id="libempty" hidden>No books match. Try another word.</div></section>`;
 }
 function viewBook(id){
   const b=bookOf(id);if(!b)return `<section class="block"><div class="empty">Book not found. <a href="#library">Back to library</a></div></section>`;
   const cs=chOf(id);
-  return `<section class="block bookpage"><div class="split"><div class="side">${cover(b)}</div><div><h1 style="font-size:2.2rem">${esc(b.title)}</h1><p class="byline">${esc(b.en_title||"")}${b.en_title?" · ":""}${esc(b.author||"")}</p><p style="margin-top:12px">${esc(b.blurb||"")}</p>
+  return `${band(`<a href="#library">← Library</a>`,esc(b.title),esc(b.en_title||"")+(b.en_title?" · ":"")+esc(b.author||""))}<section class="block bookpage"><div class="split"><div class="side">${cover(b)}</div><div><p>${esc(b.blurb||"")}</p>
   <dl class="spec"><dt>Language</dt><dd>${LANGN[b.lang]}</dd><dt>Chapters</dt><dd>${cs.length}</dd>${b.pub_year?`<dt>Published</dt><dd>${b.pub_year}</dd>`:""}<dt>Access</dt><dd>Chapter 1 free. The rest need an active plan.</dd></dl>
   ${b.full_audio_path?`<div class="row" style="margin:12px 0"><button class="${active()||isAdmin()?"play":""}" data-act="playfull" data-b="${esc(id)}">${active()||isAdmin()?"▶ Play full audiobook":"🔒 Full audiobook (members)"}</button></div>`:""}<ul class="chapters">${cs.map((c,n)=>{const ok=canPlay(c);return `<li ${P.book===id&&P.ci===c.idx?'aria-current="true"':""}><span class="ct"><b>${n+1}. ${esc(c.title)}</b></span>${c.free?`<span class="pill ok">Free</span>`:ok?`<span class="pill ok">Unlocked</span>`:`<span class="pill warn">Locked</span>`}<button class="${ok?"play":""}" data-act="play" data-b="${esc(id)}" data-i="${c.idx}">${ok?"▶ Play":"🔒 Unlock"}</button></li>`}).join("")}</ul>
   <div id="scr"></div></div></div></section>`;
 }
 function viewPlans(){
   const cur=active()?S.sub.plan_id:null;
-  return `<section class="block"><h1 style="font-size:2.2rem">Plans</h1><p class="meta" style="margin-top:8px">Pay once for a set number of days. No auto-renewal.</p>
+  return `${band("Membership","Choose a plan","Pay once for a set number of days. No auto-renewal.")}<section class="block" style="padding-top:8px">
   <div class="plans">${S.plans.map(p=>`<div class="plan ${p.id==="quarterly"?"best":""}"><div class="row" style="justify-content:space-between"><h3>${esc(p.name)}</h3>${cur===p.id?`<span class="pill ok">Your plan</span>`:""}</div><div class="price">${p.price?"৳"+p.price.toLocaleString("en-US"):"Free"} <small>/ ${p.days} days</small></div><ul><li>${p.days} days of access</li><li>${p.price?"Every title, every chapter":"Chapter 1 of every title, 14-day trial"}</li></ul><button class="${p.price?"primary":""}" data-act="choose" data-p="${p.id}">${p.price?"Subscribe":"Start free trial"}</button></div>`).join("")}</div>
   <div class="notice" style="margin-top:24px">Prices are in Bangladeshi taka. Payment is by QR. Your plan starts when we confirm your payment, usually within a few hours.</div></section>`;
 }
 function viewAccount(){
-  if(!S.user)return `<section class="block"><div class="empty"><h2>Log in to see your account</h2><div class="row" style="justify-content:center;margin-top:16px"><button class="primary" data-act="login">Log in</button><button data-act="signup">Sign up</button></div></div></section>`;
+  if(!S.user)return `${band("Account","Your account")}<section class="block"><div class="empty"><h2>Log in to see your account</h2><div class="row" style="justify-content:center;margin-top:16px"><button class="primary" data-act="login">Log in</button><button data-act="signup">Sign up</button></div></div></section>`;
   const p=S.profile||{},s=S.sub,ok=active();
-  return `<section class="block"><h1 style="font-size:2.2rem">Account</h1>
+  return `${band("Account","Your account",esc(S.user.email))}<section class="block" style="padding-top:8px">
   <div class="plan" style="margin-top:20px"><h3>Your plan</h3>${s?`<div><b>${esc(planName(s.plan_id))}</b> ${ok?`<span class="pill ok">Active</span>`:`<span class="pill bad">Expired</span>`}</div><div class="bar"><i style="width:${ok?Math.min(100,daysLeft(s.expires_at)/(S.plans.find(x=>x.id===s.plan_id)?.days||30)*100):0}%"></i></div><div class="meta">${ok?daysLeft(s.expires_at)+" days left, ends ":"Ended "}${fmtD(s.expires_at)}</div>`:`<div class="meta">No plan yet.</div>`}<div class="row"><a class="btn primary" href="#plans">${ok?"Extend":"Choose a plan"}</a></div><div id="mypay"></div></div>
   <div class="plan" style="margin-top:20px"><h3>Profile</h3><form id="profileForm" class="stackf"><label class="f">Display name<input type="text" id="pfName" value="${esc(p.handle||"")}" required minlength="2"></label><label class="f">Email <span class="meta">${S.user.email_confirmed_at?"verified":"not verified"}</span><input type="email" value="${esc(S.user.email)}" disabled></label><label class="chk"><input type="checkbox" id="pfMkt" ${p.marketing?"checked":""}><span>Send me news about new books (optional)</span></label><div class="row"><button class="primary" type="submit">Save</button></div></form></div>
   <div class="plan" style="margin-top:20px"><h3>Your data (PDPA 2026)</h3><p class="meta">You can download everything we hold about you, ask us to correct it, or erase your account.</p><div class="row"><button data-act="export">Download my data</button><button class="danger" data-act="erase-ask">Erase my account</button></div>
@@ -95,21 +99,21 @@ async function fillAccount(){
   if(a&&pay.data&&pay.data.length)a.innerHTML=`<h3 style="margin-top:12px">Payments</h3><div class="tablewrap"><table><tr><th>Date</th><th>Plan</th><th>Txn ID</th><th>Status</th></tr>${pay.data.map(x=>`<tr><td>${fmtD(x.created_at)}</td><td>${esc(planName(x.plan_id))}</td><td>${esc(x.txn)}</td><td><span class="pill ${x.status==="confirmed"?"ok":x.status==="pending"?"warn":"bad"}">${x.status}</span></td></tr>`).join("")}</table></div>`;
   if(d&&dsr.data&&dsr.data.length)d.innerHTML=`<h3 style="margin-top:12px">Your requests</h3><div class="tablewrap"><table><tr><th>Sent</th><th>Type</th><th>Due</th><th>Status</th></tr>${dsr.data.map(x=>`<tr><td>${fmtD(x.created_at)}</td><td>${esc(x.kind)}</td><td>${fmtD(x.due_at)}</td><td>${esc(x.status)}</td></tr>`).join("")}</table></div>`;
 }
-function viewTerms(){return `<section class="block prose"><h1 style="font-size:2.2rem">Terms and payments</h1><p class="meta">Draft. Have your lawyer review it before launch.</p>
+function viewTerms(){return `${band("Trust","Terms and payments")}<section class="block prose"><p class="meta">Draft. Have your lawyer review it before launch.</p>
 <h3>Plans</h3><p>You pay once for a set number of days. Plans do not renew by themselves. Chapter 1 of every title is free to listen to.</p>
 <h3>How payment works</h3><p>Pay by QR code, then enter the sender number or account and the transaction ID. Your access starts after an admin confirms the payment. The days count from that confirmation.</p>
 <h3>Refunds</h3><p>Add your refund rules here before launch.</p>
 <h3>Audio and text</h3><p>Some chapters are read aloud by synthetic (AI) voices. Books and recordings are for your personal listening only. Do not copy or share them.</p>
 <h3>Your account</h3><p>Keep your password private. You can download, correct or erase your data from the Account page. See the <a href="#privacy">privacy notice</a>.</p>
 <h3>Contact</h3><p>Add your support contact here before launch.</p></section>`}
-function viewPrivacy(){return `<section class="block prose"><h1 style="font-size:2.2rem">Privacy notice</h1><p class="meta">Version ${CONSENT_V}. Written to follow the Personal Data Protection Act 2026 of Bangladesh. Have your lawyer review it before launch.</p>
+function viewPrivacy(){return `${band("Trust","Privacy notice")}<section class="block prose"><p class="meta">Version ${CONSENT_V}. Written to follow the Personal Data Protection Act 2026 of Bangladesh. Have your lawyer review it before launch.</p>
 <h3>What we collect</h3><p>Your email, a display name, your plan and payment records (sender number or account and transaction ID), and your consent record.</p><h3>Why</h3><p>To run your account, confirm payments, and keep records the law requires. Marketing emails only if you tick the optional box.</p><h3>Who sees it</h3><p>Admins see display names and plans. Only the Super Admin sees payment records. Your email is not shown to other users.</p><h3>Your rights</h3><p>Download, correct or erase your data from the Account page. Written requests are answered within 30 days.</p><h3>Children</h3><p>If you are under 18, a parent or guardian must agree before you sign up.</p><h3>Contact</h3><p>Add your data protection contact here before launch.</p></section>`}
 
 /* ---------- admin ---------- */
 function viewAdmin(){
   if(!isAdmin())return `<section class="block"><div class="empty"><h2>Admins only</h2></div></section>`;
   const tabs=[["overview","Overview"],["payments","Payments"],["members","Members"],["mgt","MGT"],["pdpa","PDPA requests"],["audit","Audit log"]];
-  return `<section class="block"><h1 style="font-size:2.2rem">Admin</h1><p class="meta">Signed in as ${role().replace("_"," ")}.</p><div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" aria-selected="${S.tab===t[0]}" data-act="atab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div><div id="adm"><div class="empty">Loading…</div></div></section>`;
+  return `${band("Admin","Admin console","Signed in as "+role().replace("_"," ")+".")}<section class="block" style="padding-top:8px"><div class="tabs" role="tablist">${tabs.map(t=>`<button role="tab" aria-selected="${S.tab===t[0]}" data-act="atab" data-t="${t[0]}">${t[1]}</button>`).join("")}</div><div id="adm"><div class="empty">Loading…</div></div></section>`;
 }
 function payMgt(){return `<div class="plan"><h3>Payment QR</h3><div class="payqr">${S.qr?`<img src="${esc(S.qr)}" alt="Payment QR" width="180">`:`<p class="meta">No QR uploaded yet.</p>`}</div><label class="f">Upload QR image<input type="file" accept="image/*" data-up="qr"></label></div>
 <div class="plan" style="margin-top:16px"><h3>Payment note</h3><p class="meta">Shown to customers under the QR at checkout. For example the account name, or what to write in the payment reference.</p><form id="payNoteForm" class="stackf"><label class="f">Note (optional)<textarea id="pnNote" rows="3" maxlength="400">${esc(S.payNote||"")}</textarea></label><div class="row"><button class="primary" type="submit">Save note</button></div></form></div>`}
@@ -234,6 +238,7 @@ async function route(){
   if(v==="account")fillAccount();if(v==="admin")fillAdmin();
 }
 window.addEventListener("hashchange",route);
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="libq")libFilter()});
 
 /* ---------- events ---------- */
 document.addEventListener("click",async e=>{
@@ -241,6 +246,7 @@ document.addEventListener("click",async e=>{
   if(a==="mbg"){if(e.target===t)closeModal();return}
   try{
   if(a==="mclose")closeModal();
+  else if(a==="libf"){document.querySelectorAll('[data-act="libf"]').forEach(x=>x.setAttribute("aria-pressed",String(x===t)));libFilter()}
   else if(a==="signup")signupModal();else if(a==="login")loginModal();
   else if(a==="logout"){pauseAll();P.book=null;renderPlayer();await sb.auth.signOut();toast("Logged out");location.hash="home";await refresh()}
   else if(a==="resend"){if(t.disabled)return;t.disabled=true;const r=await sb.auth.resend({type:"signup",email:t.dataset.email,options:{emailRedirectTo:location.origin+location.pathname}});const m=$("#rsMsg");if(r.error){if(m)m.textContent=errMsg(r.error);setTimeout(()=>{t.disabled=false},30000)}else{if(m)m.textContent="Sent again. It can take a minute.";setTimeout(()=>{t.disabled=false},60000)}}
