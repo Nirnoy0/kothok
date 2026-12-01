@@ -165,48 +165,303 @@ async function fillAdmin(){
 }
 
 /* ---------- player ---------- */
-const P={book:null,full:false,ci:0,audio:new Audio(),tts:false,sents:[],si:0,playing:false};
-P.audio.preload="none";
-const fmtT=s=>isFinite(s)?Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0"):"0:00";
+const JL={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const PS=Object.assign({speed:1,vol:1,skip:15,txt:1,auto:true,tint:true},JL.get("kothok.player",{}));
+const savePS=()=>JL.set("kothok.player",PS);
+const SPEEDS=[.75,1,1.25,1.5,1.75,2];
+const P={book:null,full:false,ci:0,audio:new Audio(),mode:null,tts:false,sents:[],si:0,playing:false,buf:false,open:false,tab:"chapters",sleepAt:0,sleepEnd:false,sleepM:"0",sleepIv:null,path:null,dragging:false,lastSave:0,covBook:null,qHtml:"",raKey:"",hl:null};
+const A=P.audio;A.preload="metadata";A.defaultPlaybackRate=PS.speed;A.playbackRate=PS.speed;A.volume=PS.vol;
+const fmtT=s=>{if(!isFinite(s)||s<0)return"0:00";s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,"0");return h?h+":"+String(m).padStart(2,"0")+":"+x:m+":"+x};
+const IC={
+  play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',
+  pause:'<path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/>',
+  prev:'<path d="M6 5h2v14H6zM20 5v14L9 12z" fill="currentColor"/>',
+  next:'<path d="M16 5h2v14h-2zM4 5v14l11-7z" fill="currentColor"/>',
+  down:'<path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  list:'<path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  vol:'<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  spin:'<circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-opacity=".25"/><path d="M12 4a8 8 0 0 1 8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>'
+};
+const I=(n,s=22)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"${n==="spin"?' class="spin"':""}>${IC[n]}</svg>`;
+const skipI=(dir,n,s=28)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><g ${dir>0?'transform="translate(24 0) scale(-1 1)"':""}><path d="M12 4V1L7.5 5 12 9V6a7 7 0 1 1-7 7H3a9 9 0 1 0 9-9z" fill="currentColor"/></g><text x="12" y="16" font-size="7.5" font-weight="700" text-anchor="middle" fill="currentColor" font-family="sans-serif">${n}</text></svg>`;
+const EQ='<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>';
+
+/* playback */
 function stopTTS(){speechSynthesis.cancel();P.tts=false}
-function pauseAll(){P.audio.pause();stopTTS();P.playing=false;renderPlayer()}
+function pauseAll(){A.pause();stopTTS();P.playing=false;P.buf=false;syncPlayer()}
+function savePos(reset){
+  if(!P.book)return;const all=JL.get("kothok.pos",{});
+  all[P.book]={ci:P.full?-1:P.ci,full:P.full,t:reset||P.mode!=="audio"?0:Math.floor(A.currentTime||0),si:reset?0:P.si};JL.set("kothok.pos",all);
+}
 function speakFrom(i){
-  const b=bookOf(P.book);P.si=i;speechSynthesis.cancel();
-  if(i>=P.sents.length){P.playing=false;return nextChapter()}
-  const u=new SpeechSynthesisUtterance(P.sents[i]);u.lang=b.lang==="bn"?"bn-BD":"en-GB";u.rate=.95;
-  const v=speechSynthesis.getVoices().find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.lang==="bn"?"bn":"en-gb"))||speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith(b.lang));if(v)u.voice=v;
-  u.onend=()=>{if(P.playing&&P.tts)speakFrom(i+1)};P.tts=true;P.playing=true;speechSynthesis.speak(u);renderPlayer()
+  const b=bookOf(P.book);P.si=i;P.mode="tts";speechSynthesis.cancel();
+  if(i>=P.sents.length){P.playing=false;P.tts=false;P.si=0;savePos(true);return chapterEnded()}
+  const u=new SpeechSynthesisUtterance(P.sents[i]);u.lang=b.lang==="bn"?"bn-BD":"en-GB";u.rate=Math.min(2.5,.95*PS.speed);u.volume=PS.vol;
+  const vs=speechSynthesis.getVoices(),v=vs.find(v=>v.lang.replace("_","-").toLowerCase().startsWith(b.lang==="bn"?"bn":"en-gb"))||vs.find(v=>v.lang.toLowerCase().startsWith(b.lang));if(v)u.voice=v;
+  u.onend=()=>{if(P.playing&&P.tts&&P.si===i)speakFrom(i+1)};
+  P.tts=true;P.playing=true;P.buf=false;speechSynthesis.speak(u);syncPlayer();pushMeta();
+}
+async function startAudio(url,path,resume){
+  P.mode="audio";P.path=path;A.src=url;A.playbackRate=PS.speed;A.volume=PS.vol;
+  if(resume)A.addEventListener("loadedmetadata",()=>{try{if(isFinite(A.duration)&&resume<A.duration-10)A.currentTime=resume}catch(e){}},{once:true});
+  P.playing=true;
+  try{await A.play()}catch(e){P.playing=false;P.buf=false;if(!e||e.name!=="AbortError")toast("Tap play to start.")}
+  syncPlayer();pushMeta();
 }
 async function loadChapter(bid,ci){
   const b=bookOf(bid),c=chOf(bid).find(x=>x.idx===ci);if(!b||!c)return;
   if(!canPlay(c)){if(!S.user){toast("Log in to listen.");signupModal()}else{toast("Subscribe to unlock this chapter.");location.hash="plans"}return}
-  pauseAll();P.book=bid;P.full=false;P.ci=ci;
+  pauseAll();P.book=bid;P.full=false;P.ci=ci;P.si=0;P.mode=null;P.sents=[];
+  const sv=JL.get("kothok.pos",{})[bid],same=sv&&!sv.full&&sv.ci===ci;
+  P.buf=true;syncPlayer();
   if(c.audio_path){
     const r=await sb.storage.from("audio").createSignedUrl(c.audio_path,3600);
-    if(r.data&&r.data.signedUrl){P.audio.src=r.data.signedUrl;P.playing=true;try{await P.audio.play()}catch(e){P.playing=false;toast("Tap play to start.")}renderPlayer();return}
+    if(P.book!==bid||P.ci!==ci||P.full)return;
+    if(r.data&&r.data.signedUrl)return startAudio(r.data.signedUrl,c.audio_path,same&&sv.t>5?sv.t:0);
     toast("Audio not available, using voice.");
   }
   if(!S.texts[bid+":"+ci])await loadTexts(bid);
-  const txt=S.texts[bid+":"+ci];if(!txt){toast("This chapter is locked.");return}
-  P.sents=txt.match(/[^।.!?]+[।.!?]*/g)||[txt];speakFrom(0);
-}
-function nextChapter(){if(P.full){P.playing=false;renderPlayer();return}const cs=chOf(P.book),k=cs.findIndex(c=>c.idx===P.ci),n=cs[k+1];if(n&&canPlay(n))loadChapter(P.book,n.idx);else{P.playing=false;renderPlayer()}}
-P.audio.addEventListener("ended",nextChapter);P.audio.addEventListener("timeupdate",()=>{const t=$("#pt");if(t&&!P.tts)t.textContent=fmtT(P.audio.currentTime)+" / "+fmtT(P.audio.duration)});
-function renderPlayer(){
-  const el=$("#player");if(!P.book){el.hidden=true;return}
-  const b=bookOf(P.book),c=P.full?null:chOf(P.book).find(x=>x.idx===P.ci);if(!b||(!P.full&&!c)){el.hidden=true;return}
-  el.hidden=false;
-  const label=P.full?"Full audiobook":`Chapter ${chOf(P.book).findIndex(x=>x.idx===P.ci)+1}: ${esc(c.title)}`;
-  el.innerHTML=`<div class="wrap"><button class="play" data-act="toggle" aria-label="${P.playing?"Pause":"Play"}">${P.playing?"❚❚ Pause":"▶ Play"}</button><div class="np"><b>${esc(b.title)}</b><span class="meta">${label} · <span id="pt">${P.tts?"AI voice":""}</span></span></div>${P.full?"":`<button data-act="prev">⏮</button><button data-act="next">⏭</button>`}</div>`;
+  if(P.book!==bid||P.ci!==ci||P.full)return;
+  const txt=S.texts[bid+":"+ci];if(!txt){P.buf=false;P.book=null;syncPlayer();toast("This chapter is locked.");return}
+  P.sents=txt.match(/[^।.!?]+[।.!?]*/g)||[txt];speakFrom(same&&sv.si>0&&sv.si<P.sents.length?sv.si:0);
 }
 async function loadFull(bid){
   const b=bookOf(bid);if(!b||!b.full_audio_path)return;
   if(!(active()||isAdmin())){if(!S.user){toast("Log in to listen.");signupModal()}else{toast("Subscribe to unlock the full audiobook.");location.hash="plans"}return}
-  pauseAll();P.book=bid;P.full=true;P.ci=-1;
+  pauseAll();P.book=bid;P.full=true;P.ci=-1;P.mode=null;P.buf=true;syncPlayer();
+  const sv=JL.get("kothok.pos",{})[bid];
   const r=await sb.storage.from("audio").createSignedUrl(b.full_audio_path,3600);
-  if(!r.data||!r.data.signedUrl){toast("Audio not available.");P.full=false;P.book=null;renderPlayer();return}
-  P.audio.src=r.data.signedUrl;P.playing=true;try{await P.audio.play()}catch(e){P.playing=false;toast("Tap play to start.")}renderPlayer();
+  if(P.book!==bid||!P.full)return;
+  if(!r.data||!r.data.signedUrl){toast("Audio not available.");P.full=false;P.book=null;P.buf=false;syncPlayer();return}
+  startAudio(r.data.signedUrl,b.full_audio_path,sv&&sv.full&&sv.t>5?sv.t:0);
 }
+function chapterEnded(){
+  if(P.sleepEnd){clearSleep();pauseAll();toast("Sleep timer: stopped at the end of the chapter.");return}
+  nextChapter(true);
+}
+function nextChapter(auto){
+  if(P.full){P.playing=false;syncPlayer();return}
+  const cs=chOf(P.book),k=cs.findIndex(c=>c.idx===P.ci),n=cs[k+1];
+  if(!n||(auto===true&&!PS.auto)){P.playing=false;syncPlayer();return}
+  if(canPlay(n))loadChapter(P.book,n.idx);else{P.playing=false;syncPlayer();if(auto===true)toast("Subscribe to keep listening.")}
+}
+function prevChapter(){
+  if(!P.book)return;
+  if(P.mode==="audio"&&A.currentTime>4){A.currentTime=0;return}
+  if(P.mode==="tts"&&P.si>2){speakFrom(0);return}
+  if(P.full){A.currentTime=0;return}
+  const cs=chOf(P.book),k=cs.findIndex(c=>c.idx===P.ci);
+  if(k>0)loadChapter(P.book,cs[k-1].idx);else if(P.mode==="audio")A.currentTime=0;else speakFrom(0);
+}
+function togglePlay(){
+  if(!P.book)return;
+  if(P.playing){pauseAll();savePos();return}
+  if(P.mode==="audio"&&A.src){P.playing=true;A.play().catch(()=>{P.playing=false;syncPlayer()});syncPlayer();return}
+  if(P.mode==="tts"&&P.sents.length){speakFrom(P.si);return}
+  if(P.full)loadFull(P.book);else loadChapter(P.book,P.ci);
+}
+function skipBy(s){
+  if(!P.book)return;
+  if(P.mode==="audio"){const d=A.duration;A.currentTime=Math.max(0,isFinite(d)?Math.min(d-1,A.currentTime+s):A.currentTime+s)}
+  else if(P.mode==="tts"){const n=Math.max(0,Math.min(P.sents.length-1,P.si+Math.round(s/6)));if(P.playing)speakFrom(n);else{P.si=n;syncPlayer()}}
+}
+function setSpeed(v){PS.speed=v;savePS();A.playbackRate=v;A.defaultPlaybackRate=v;syncPlayer()}
+function clearSleep(){P.sleepAt=0;P.sleepEnd=false;P.sleepM="0";if(P.sleepIv){clearInterval(P.sleepIv);P.sleepIv=null}A.volume=PS.vol;updSleepUI()}
+function setSleep(m){
+  clearSleep();P.sleepM=String(m);
+  if(m==="end"){P.sleepEnd=true;toast("Will stop at the end of this chapter.")}
+  else if(+m>0){P.sleepAt=Date.now()+(+m)*60000;toast("Sleep timer: "+m+" minutes.");
+    P.sleepIv=setInterval(()=>{const left=P.sleepAt-Date.now();if(left<=0){clearSleep();pauseAll();toast("Sleep timer: paused.");return}if(P.mode==="audio"&&left<8000)A.volume=PS.vol*Math.max(.05,left/8000);updSleepUI()},1000)}
+  updSleepUI();
+}
+function updSleepUI(){
+  const left=P.sleepAt?Math.max(0,P.sleepAt-Date.now()):0,txt=P.sleepEnd?"End of chapter":P.sleepAt?Math.ceil(left/60000)+" min left":"Sleep";
+  document.querySelectorAll(".js-sleepl").forEach(x=>x.textContent=txt);
+  document.querySelectorAll(".js-sleepb").forEach(x=>x.classList.toggle("on",!!(P.sleepEnd||P.sleepAt)));
+  document.querySelectorAll('[data-act="psleep"]').forEach(x=>{const m=x.dataset.m;x.setAttribute("aria-pressed",String(m===P.sleepM))});
+}
+
+/* progress */
+function progInfo(){
+  if(P.mode==="audio"){const d=A.duration,t=A.currentTime;return{f:isFinite(d)&&d>0?t/d:0,a:fmtT(t),b:fmtT(d)}}
+  if(P.mode==="tts"){const n=P.sents.length;return{f:n>1?P.si/(n-1):0,a:String(P.si+1),b:String(n)}}
+  return{f:0,a:"0:00",b:"0:00"};
+}
+const setFill=x=>x.style.setProperty("--p",(x.value/(x.max||1000)*100)+"%");
+function updProg(){
+  const q=progInfo();
+  document.querySelectorAll(".js-seek").forEach(x=>{if(!P.dragging)x.value=Math.round(q.f*1000);setFill(x)});
+  document.querySelectorAll(".js-tc").forEach(x=>x.textContent=q.a);
+  document.querySelectorAll(".js-td").forEach(x=>x.textContent=q.b);
+  document.querySelectorAll(".js-pf").forEach(x=>x.style.width=(q.f*100)+"%");
+}
+function previewSeek(f){
+  document.querySelectorAll(".js-tc").forEach(x=>x.textContent=P.mode==="audio"?fmtT(f*(A.duration||0)):String(Math.round(f*(P.sents.length-1))+1));
+}
+function commitSeek(f){
+  if(P.mode==="audio"){if(isFinite(A.duration))A.currentTime=f*A.duration}
+  else if(P.mode==="tts"&&P.sents.length){const n=Math.round(f*(P.sents.length-1));if(P.playing)speakFrom(n);else{P.si=n;syncPlayer()}}
+}
+A.addEventListener("ended",()=>{P.playing=false;savePos(true);chapterEnded()});
+A.addEventListener("timeupdate",()=>{if(!P.dragging)updProg();const n=Date.now();if(n-P.lastSave>5000){P.lastSave=n;savePos()}});
+A.addEventListener("waiting",()=>{if(P.mode==="audio"){P.buf=true;syncPlayer()}});
+A.addEventListener("playing",()=>{P.buf=false;P.playing=true;syncPlayer()});
+A.addEventListener("pause",()=>{if(!A.ended&&P.mode==="audio"&&P.playing){P.playing=false;syncPlayer()}});
+A.addEventListener("loadedmetadata",updProg);A.addEventListener("durationchange",updProg);
+A.addEventListener("error",async()=>{
+  if(!P.path||P.retry)return;P.retry=true;const t=A.currentTime||0,was=P.playing;
+  const r=await sb.storage.from("audio").createSignedUrl(P.path,3600);
+  if(r.data&&r.data.signedUrl){A.src=r.data.signedUrl;A.addEventListener("loadedmetadata",()=>{try{A.currentTime=t}catch(e){}if(was)A.play().catch(()=>{})},{once:true})}
+  setTimeout(()=>{P.retry=false},5000);
+});
+window.addEventListener("pagehide",()=>savePos());
+
+/* lock screen and headset buttons */
+function pushMeta(){
+  if(!("mediaSession" in navigator)||!P.book)return;
+  const b=bookOf(P.book),c=P.full?null:chOf(P.book).find(x=>x.idx===P.ci);
+  try{navigator.mediaSession.metadata=new MediaMetadata({title:c?c.title:b.title,artist:b.author||"Kothok",album:b.title,artwork:[{src:new URL("icon-512.png",location.href).href,sizes:"512x512",type:"image/png"}]})}catch(e){}
+}
+if("mediaSession" in navigator){
+  const ms=(k,f)=>{try{navigator.mediaSession.setActionHandler(k,f)}catch(e){}};
+  ms("play",()=>{if(!P.playing)togglePlay()});ms("pause",()=>{if(P.playing)togglePlay()});
+  ms("previoustrack",prevChapter);ms("nexttrack",()=>nextChapter());
+  ms("seekbackward",d=>skipBy(-(d&&d.seekOffset||PS.skip)));ms("seekforward",d=>skipBy(d&&d.seekOffset||PS.skip));
+  ms("seekto",d=>{if(P.mode==="audio"&&d&&isFinite(d.seekTime))A.currentTime=d.seekTime});
+}
+
+/* rendering */
+function thumb(b){
+  if(b.cover_url)return `<span class="tc" style="background:center/cover url('${esc(b.cover_url)}')"></span>`;
+  return `<span class="tc" style="background:linear-gradient(150deg,${esc(b.color1||"#14516B")},${esc(b.color2||"#3AA1A0")})">${esc(b.glyph||b.title[0])}</span>`;
+}
+function buildPlayer(el){
+  const chips=(act,key,arr,fmt)=>arr.map(v=>`<button class="pchip" data-act="${act}" data-v="${v}" aria-pressed="false">${fmt(v)}</button>`).join("");
+  el.innerHTML=`<div class="pmini">
+<div class="pprog" aria-hidden="true"><i class="js-pf"></i></div>
+<button class="pm-open" data-act="pexpand" aria-label="Open the player"><span class="pcov js-cov"></span><span class="ptxt"><b class="js-title"></b><span class="js-sub"></span></span></button>
+<div class="pm-mid"><div class="pbtns"><button class="pb" data-act="prev" aria-label="Previous">${I("prev")}</button><button class="pb js-skipb" data-act="pback"></button><button class="pplay js-play" data-act="toggle"></button><button class="pb js-skipf" data-act="pfwd"></button><button class="pb" data-act="next" aria-label="Next chapter">${I("next")}</button></div>
+<div class="pseekrow"><span class="js-tc">0:00</span><input type="range" class="pr js-seek" min="0" max="1000" value="0" aria-label="Seek"><span class="js-td">0:00</span></div></div>
+<div class="pm-right"><button class="pchip js-speedb" data-act="pspeed" aria-label="Playback speed"></button><label class="pvol" title="Volume">${I("vol",18)}<input type="range" class="pr js-vol" min="0" max="100" aria-label="Volume"></label><button class="pb" data-act="pexpand" aria-label="Chapters and settings">${I("list")}</button></div>
+<div class="pm-mob"><button class="pplay js-play" data-act="toggle"></button><button class="pb" data-act="next" aria-label="Next chapter">${I("next")}</button></div>
+</div>
+<div class="psheet" role="dialog" aria-label="Now playing">
+<div class="ps-top"><button class="pb" data-act="pcollapse" aria-label="Minimise the player">${I("down",26)}</button><span class="ps-hd">Now playing</span><button class="pb" data-act="pclose" aria-label="Stop and close the player">${I("x")}</button></div>
+<div class="ps-body">
+<div class="ps-main">
+<div class="pbig js-bigcov"></div>
+<div class="ps-meta"><h2 class="js-title"></h2><p class="js-sub"></p><p class="js-auth"></p><span class="pmode js-mode" hidden>AI voice</span></div>
+<div class="pseekrow big"><span class="js-tc">0:00</span><input type="range" class="pr js-seek" min="0" max="1000" value="0" aria-label="Seek"><span class="js-td">0:00</span></div>
+<div class="pbtns big"><button class="pb js-skipb" data-act="pback"></button><button class="pb" data-act="prev" aria-label="Previous">${I("prev",28)}</button><button class="pplay big js-play" data-act="toggle"></button><button class="pb" data-act="next" aria-label="Next chapter">${I("next",28)}</button><button class="pb js-skipf" data-act="pfwd"></button></div><div class="pbtns big"><button class="pchip js-speedb" data-act="pspeed" aria-label="Playback speed"></button><button class="pchip js-sleepb" data-act="ptab" data-t="set" aria-label="Sleep timer">${I("moon",16)}<span class="js-sleepl">Sleep</span></button></div>
+</div>
+<div class="ps-side">
+<div class="ptabs" role="tablist"><button role="tab" data-act="ptab" data-t="chapters">Chapters</button><button role="tab" data-act="ptab" data-t="ra">Read along</button><button role="tab" data-act="ptab" data-t="set">Settings</button></div>
+<div class="ppanel js-p-chapters"></div>
+<div class="ppanel js-p-ra" hidden></div>
+<div class="ppanel pset js-p-set" hidden>
+<h4>Speed</h4><div class="pchips">${chips("pspeedset","speed",SPEEDS,v=>v+"×")}</div>
+<h4>Skip buttons</h4><div class="pchips">${chips("pskipset","skip",[10,15,30],v=>v+" sec")}</div>
+<h4>Sleep timer</h4><div class="pchips"><button class="pchip" data-act="psleep" data-m="0" aria-pressed="true">Off</button>${[10,15,30,45,60].map(m=>`<button class="pchip" data-act="psleep" data-m="${m}" aria-pressed="false">${m} min</button>`).join("")}<button class="pchip" data-act="psleep" data-m="end" aria-pressed="false">End of chapter</button></div>
+<h4>Playback</h4>
+<button class="pswitch js-auto" role="switch" data-act="pauto" aria-checked="true"><span>Play the next chapter automatically</span><i></i></button>
+<button class="pswitch js-tint" role="switch" data-act="ptint" aria-checked="true"><span>Colour the player like the book cover</span><i></i></button>
+<h4>Read-along text size</h4><div class="pchips"><button class="pchip" data-act="ptxt" data-d="-1" aria-label="Smaller text">A−</button><span class="js-txv pchipv"></span><button class="pchip" data-act="ptxt" data-d="1" aria-label="Larger text">A+</button></div>
+<p class="pnote">Keys: Space play or pause, Left and Right arrows skip. The app remembers your speed, volume and where you stopped in each book.</p>
+</div>
+</div></div></div>`;
+  el.dataset.built="1";
+  el.querySelectorAll(".js-vol").forEach(v=>{v.value=Math.round(PS.vol*100)});
+}
+function renderQueue(){
+  const el=$(".js-p-chapters");if(!el||!P.book)return;
+  const b=bookOf(P.book),cs=chOf(P.book);let h="";
+  if(b.full_audio_path){const ok=active()||isAdmin();h+=`<button class="pqrow${P.full?" now":""}" data-act="playfull" data-b="${esc(P.book)}"><span class="pqn">${P.full&&P.playing?EQ:"★"}</span><span class="pqt">Full audiobook</span><span class="pqm">${ok?"":"Members"}</span></button>`}
+  h+=cs.map((c,k)=>{const now=!P.full&&c.idx===P.ci;return `<button class="pqrow${now?" now":""}" data-act="play" data-b="${esc(P.book)}" data-i="${c.idx}"><span class="pqn">${now&&P.playing?EQ:k+1}</span><span class="pqt">${esc(c.title)}</span><span class="pqm">${canPlay(c)?(c.free?"Free":""):"Members"}</span></button>`}).join("");
+  if(!h)h='<div class="empty">No chapters yet.</div>';
+  if(h!==P.qHtml){P.qHtml=h;el.innerHTML=h}
+}
+function renderRA(){
+  const el=$(".js-p-ra");if(!el||!P.book)return;
+  const key=P.book+":"+P.ci+":"+P.full+":"+(S.texts[P.book+":"+P.ci]?1:0);if(key===P.raKey)return;P.raKey=key;P.hl=null;
+  if(P.full){el.innerHTML='<div class="empty">Read-along works chapter by chapter. Pick a chapter to see its text.</div>';return}
+  const t=S.texts[P.book+":"+P.ci];
+  if(!t){el.innerHTML='<div class="empty">Loading the text…</div>';const bk=P.book;loadTexts(bk).then(()=>{if(P.book===bk)renderRA()});return}
+  const ss=t.match(/[^।.!?]+[।.!?]*/g)||[t];
+  el.innerHTML=`<p class="pnote" style="margin:0 0 12px">${P.mode==="tts"?"Tap a sentence to jump to it.":"This chapter has a recorded voice, so the text does not follow along."}</p><div class="pra">${ss.map((s,i)=>`<span class="s" data-act="psent" data-i="${i}">${esc(s)}</span>`).join("")}</div>`;
+  hiliteSent();
+}
+function hiliteSent(){
+  const box=$(".js-p-ra .pra");if(!box)return;box.classList.toggle("tts",P.mode==="tts");
+  if(P.hl)P.hl.classList.remove("on");P.hl=null;
+  if(P.mode!=="tts")return;
+  const s=box.querySelector(`[data-i="${P.si}"]`);if(!s)return;s.classList.add("on");P.hl=s;
+  if(P.open&&P.tab==="ra"&&P.playing)s.scrollIntoView({block:"center",behavior:"smooth"});
+}
+function syncPlayer(){
+  const el=$("#player");
+  if(!P.book){el.hidden=true;document.body.classList.remove("pl-open");try{if("mediaSession" in navigator)navigator.mediaSession.playbackState="none"}catch(e){}return}
+  const b=bookOf(P.book),c=P.full?null:chOf(P.book).find(x=>x.idx===P.ci);
+  if(!b||(!P.full&&!c)){el.hidden=true;return}
+  if(!el.dataset.built)buildPlayer(el);
+  el.hidden=false;
+  const k=P.full?0:chOf(P.book).findIndex(x=>x.idx===P.ci)+1,sub=P.full?"Full audiobook":`Chapter ${k}: ${c.title}`;
+  el.querySelectorAll(".js-title").forEach(x=>x.textContent=b.title);
+  el.querySelectorAll(".js-sub").forEach(x=>x.textContent=sub);
+  el.querySelectorAll(".js-auth").forEach(x=>x.textContent=b.author||"");
+  if(P.covBook!==P.book){P.covBook=P.book;el.querySelectorAll(".js-cov").forEach(x=>x.innerHTML=thumb(b));el.querySelectorAll(".js-bigcov").forEach(x=>x.innerHTML=cover(b));P.qHtml="";P.raKey=""}
+  const ico=P.buf?"spin":P.playing?"pause":"play",lbl=P.playing?"Pause":"Play";
+  el.querySelectorAll(".js-play").forEach(x=>{x.innerHTML=I(ico,x.classList.contains("big")?34:24);x.setAttribute("aria-label",P.buf?"Loading":lbl)});
+  el.querySelectorAll(".js-skipb").forEach(x=>{x.innerHTML=skipI(-1,PS.skip);x.setAttribute("aria-label","Back "+PS.skip+" seconds")});
+  el.querySelectorAll(".js-skipf").forEach(x=>{x.innerHTML=skipI(1,PS.skip);x.setAttribute("aria-label","Forward "+PS.skip+" seconds")});
+  el.querySelectorAll(".js-speedb").forEach(x=>{x.textContent=PS.speed+"×"});
+  el.querySelectorAll(".js-mode").forEach(x=>x.hidden=P.mode!=="tts");
+  el.dataset.tint=PS.tint?"1":"0";el.style.setProperty("--pc1",b.color1||"#14516B");el.style.setProperty("--pc2",b.color2||"#3AA1A0");el.style.setProperty("--tx",PS.txt);
+  el.classList.toggle("open",P.open);document.body.classList.toggle("pl-open",P.open);
+  el.querySelectorAll('[data-act="pspeedset"]').forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.v===PS.speed)));
+  el.querySelectorAll('[data-act="pskipset"]').forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.v===PS.skip)));
+  el.querySelector(".js-auto").setAttribute("aria-checked",String(PS.auto));el.querySelector(".js-tint").setAttribute("aria-checked",String(PS.tint));
+  el.querySelectorAll(".js-txv").forEach(x=>x.textContent=Math.round(PS.txt*100)+"%");
+  el.querySelectorAll(".ptabs [role=tab]").forEach(x=>x.setAttribute("aria-selected",String(x.dataset.t===P.tab)));
+  ["chapters","ra","set"].forEach(t=>{const p=el.querySelector(".js-p-"+t);if(p)p.hidden=P.tab!==t});
+  if(P.open){renderQueue();if(P.tab==="ra")renderRA();hiliteSent()}
+  updSleepUI();updProg();
+  try{if("mediaSession" in navigator)navigator.mediaSession.playbackState=P.playing?"playing":"paused"}catch(e){}
+}
+function renderPlayer(){syncPlayer()}
+function playerAct(a,t){
+  switch(a){
+    case "pexpand":P.open=true;syncPlayer();setTimeout(()=>{const x=$(".psheet [data-act=pcollapse]");if(x)x.focus()},0);return true;
+    case "pcollapse":P.open=false;syncPlayer();setTimeout(()=>{const x=$(".pm-open");if(x)x.focus()},0);return true;
+    case "pclose":pauseAll();savePos();P.book=null;P.open=false;P.mode=null;P.covBook=null;clearSleep();syncPlayer();return true;
+    case "pback":skipBy(-PS.skip);return true;
+    case "pfwd":skipBy(PS.skip);return true;
+    case "pspeed":setSpeed(SPEEDS[(SPEEDS.indexOf(PS.speed)+1)%SPEEDS.length]||1);return true;
+    case "pspeedset":setSpeed(+t.dataset.v);return true;
+    case "pskipset":PS.skip=+t.dataset.v;savePS();syncPlayer();return true;
+    case "psleep":setSleep(t.dataset.m);return true;
+    case "pauto":PS.auto=!PS.auto;savePS();syncPlayer();return true;
+    case "ptint":PS.tint=!PS.tint;savePS();syncPlayer();return true;
+    case "ptxt":PS.txt=Math.min(1.8,Math.max(.8,+(PS.txt+.1*(+t.dataset.d)).toFixed(2)));savePS();syncPlayer();return true;
+    case "ptab":P.tab=t.dataset.t;P.open=true;syncPlayer();return true;
+    case "psent":if(P.mode==="tts")speakFrom(+t.dataset.i);return true;
+  }
+  return false;
+}
+document.addEventListener("input",e=>{
+  const el=e.target;if(!el||!el.classList)return;
+  if(el.classList.contains("js-seek")){P.dragging=true;previewSeek(el.value/1000);document.querySelectorAll(".js-seek").forEach(x=>{x.value=el.value;setFill(x)})}
+  else if(el.classList.contains("js-vol")){PS.vol=el.value/100;A.volume=PS.vol;savePS();document.querySelectorAll(".js-vol").forEach(x=>{x.value=el.value;setFill(x)})}
+});
+document.addEventListener("change",e=>{const el=e.target;if(el&&el.classList&&el.classList.contains("js-seek")){commitSeek(el.value/1000);P.dragging=false;updProg()}});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&P.open){P.open=false;syncPlayer();return}
+  if(!P.book||e.ctrlKey||e.metaKey||e.altKey)return;
+  const tg=e.target,tag=tg&&tg.tagName;if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(tg&&tg.isContentEditable))return;
+  if(e.code==="Space"&&tag!=="BUTTON"&&tag!=="A"){e.preventDefault();togglePlay()}
+  else if(e.key==="ArrowLeft")skipBy(-PS.skip);else if(e.key==="ArrowRight")skipBy(PS.skip);
+});
 
 /* ---------- modals ---------- */
 function signupModal(){openModal(`<h2>Create your account</h2><form id="signupForm" class="stackf"><label class="f">Display name<input type="text" id="suName" required minlength="2" autocomplete="nickname"></label><label class="f">Email<input type="email" id="suEmail" required autocomplete="email"></label><label class="f">Password (8 or more characters)<input type="password" id="suPw" required minlength="8" autocomplete="new-password"></label>
@@ -245,6 +500,7 @@ document.addEventListener("click",async e=>{
   const t=e.target.closest("[data-act]");if(!t)return;const a=t.dataset.act;
   if(a==="mbg"){if(e.target===t)closeModal();return}
   try{
+  if(playerAct(a,t))return;
   if(a==="mclose")closeModal();
   else if(a==="libf"){document.querySelectorAll('[data-act="libf"]').forEach(x=>x.setAttribute("aria-pressed",String(x===t)));libFilter()}
   else if(a==="signup")signupModal();else if(a==="login")loginModal();
@@ -252,8 +508,8 @@ document.addEventListener("click",async e=>{
   else if(a==="resend"){if(t.disabled)return;t.disabled=true;const r=await sb.auth.resend({type:"signup",email:t.dataset.email,options:{emailRedirectTo:location.origin+location.pathname}});const m=$("#rsMsg");if(r.error){if(m)m.textContent=errMsg(r.error);setTimeout(()=>{t.disabled=false},30000)}else{if(m)m.textContent="Sent again. It can take a minute.";setTimeout(()=>{t.disabled=false},60000)}}
   else if(a==="forgot"){const em=($("#lgEmail")||{}).value;if(!em){$("#lgErr").textContent="Type your email first.";return}const r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});$("#lgErr").textContent=r.error?errMsg(r.error):"We sent a reset link to your email."}
   else if(a==="play")loadChapter(t.dataset.b,+t.dataset.i);
-  else if(a==="toggle"){if(P.playing)pauseAll();else if(P.audio.src&&!P.tts&&P.audio.currentTime>0){P.playing=true;P.audio.play();renderPlayer()}else if(P.full)loadFull(P.book);else loadChapter(P.book,P.ci)}
-  else if(a==="next")nextChapter();else if(a==="prev"){if(P.full)return;const cs=chOf(P.book),k=cs.findIndex(c=>c.idx===P.ci);if(k>0)loadChapter(P.book,cs[k-1].idx)}
+  else if(a==="toggle")togglePlay();
+  else if(a==="next")nextChapter();else if(a==="prev")prevChapter();
   else if(a==="choose"){const p=S.plans.find(x=>x.id===t.dataset.p);if(!S.user){toast("Create an account first.");signupModal();return}
     if(!p.price){const r=await sb.rpc("start_trial");if(r.error)toast(r.error.message.includes("already")?"You already have or had a plan.":errMsg(r.error));else{toast("Free trial started");await refresh()}}else checkoutModal(p.id)}
   else if(a==="export"){const [p,s,pay,d]=await Promise.all([sb.from("profiles").select("*").eq("id",S.user.id),sb.from("subscriptions").select("*").eq("user_id",S.user.id),sb.from("payments").select("*").eq("user_id",S.user.id),sb.from("data_requests").select("*").eq("user_id",S.user.id)]);
