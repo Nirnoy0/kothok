@@ -1,9 +1,11 @@
 <!doctype html>
 <html lang="en" data-bg="hero"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kothok Audiobooks</title>
+<meta name="description" content="Kothok: audiobooks in Bangla and English. Listen free to chapter 1 of every title.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Kothok"><meta property="og:title" content="Kothok Audiobooks"><meta property="og:description" content="Famous books read aloud in Bangla and English. Chapter 1 of every title is free."><meta property="og:image" content="https://kothok.pages.dev/icon-512.png"><meta name="twitter:card" content="summary">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0A7A5A">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Hind+Siliguri:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&family=Bricolage+Grotesque:wght@600;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: sticky top bar, content column up to 1120px, fixed player bar at the bottom. Bangla and Latin share Hind Siliguri. */
 :root{
@@ -113,7 +115,6 @@ td.num{font-variant-numeric:tabular-nums}
 .empty{padding:32px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
 .prose{max-width:70ch;display:flex;flex-direction:column;gap:14px}
 .prose h3{margin-top:12px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(110px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;z-index:50;max-width:90vw}
 html{overflow-x:clip}
 /* Background styles. Pick one in config.js: BG_STYLE = "hero" | "soft" | "flat" */
 html[data-bg="hero"] .hero{position:relative;padding-block:56px 48px;color:var(--hero-ink)}
@@ -132,7 +133,6 @@ footer.site button{background:none;border:0;padding-inline:0;min-height:0;font-w
 .ftgrid .col{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .ftbrand .brand{color:#fff}.ftbrand p{margin-top:10px;max-width:30ch}
 .ftbase{margin-top:36px;padding-top:18px;border-top:1px solid rgba(255,255,255,.14);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.8rem}
-@media (max-width:640px){.top .wrap{row-gap:6px}.acct{order:2;margin-left:auto}nav{order:3;flex-basis:100%;margin-left:0;justify-content:flex-start}}
 @media (max-width:760px){.ftgrid{grid-template-columns:1fr 1fr}.ftbrand{grid-column:1/-1}}
 .cover::before{content:"";position:absolute;inset:0 auto 0 0;width:7%;background:linear-gradient(90deg,rgba(0,0,0,.3),rgba(255,255,255,.07));pointer-events:none}
 .payqr{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}.payqr img{background:#fff;padding:8px;border-radius:12px;max-width:100%;height:auto}
@@ -262,7 +262,6 @@ body.pl-open{overflow:hidden}
 .pswitch i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
 .pswitch[aria-checked="true"] i{background:var(--accent)}.pswitch[aria-checked="true"] i::after{transform:translateX(18px)}
 .pnote{margin:16px 0 0;font-size:.85rem;color:var(--muted)}
-.toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 
 @media (max-width:860px){
   .ps-body{grid-template-columns:minmax(0,1fr);gap:20px}
@@ -276,16 +275,91 @@ body.pl-open{overflow:hidden}
   .pm-mob{display:flex}
   .pcov{width:44px;height:44px}
 }
+
+/* ---- Type: serif headline, sentence-case labels (letter-spacing and capitals break Bangla) ---- */
+:root{--serif:"Lora","Hind Siliguri",Georgia,serif}
+html[lang="bn"] body{font-size:17px}
+:lang(bn) h1,:lang(bn) h2,:lang(bn) h3{letter-spacing:0;line-height:1.3}
+.hero h1,.pagehead h1{font-family:var(--serif);font-weight:700;letter-spacing:-.01em;line-height:1.12}
+.hero h1{font-size:clamp(2.1rem,5.6vw,3.6rem)}
+.eyebrow{font:500 .9rem/1.2 var(--body);letter-spacing:0;text-transform:none}
+.eyebrow::before{display:none}
+.ftgrid h4{font:600 .95rem/1.2 var(--body);letter-spacing:0;text-transform:none;color:#9FC4B8}
+.ps-hd{font:600 .9rem/1 var(--body);letter-spacing:0;text-transform:none}
+.pset h4{font:600 .95rem/1.2 var(--body);letter-spacing:0;text-transform:none;color:var(--ink)}
+.pmode{text-transform:none;letter-spacing:0;font-weight:600}
+th{text-transform:none;letter-spacing:0;font-size:.85rem}
+/* ---- Notices on top, above the player and modals ---- */
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));bottom:auto;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;z-index:60;max-width:min(92vw,520px);text-align:center;box-shadow:var(--shadow)}
+/* ---- Skip link ---- */
+.skip-link{position:absolute;left:8px;top:-64px;z-index:100;padding:10px 16px;background:var(--accent);color:var(--accent-ink);border-radius:8px;text-decoration:none;font-weight:600}
+.skip-link:focus{top:8px}
+#view:focus{outline:none}
+/* ---- Header: one row on every width ---- */
+.top .wrap{flex-wrap:nowrap;gap:10px}
+.acct{flex-wrap:nowrap;flex:none}
+.acct .lang{font-size:.82rem;min-height:36px;padding:2px 12px}
+.uic.login{width:auto;border-radius:99px;padding:0 14px 0 10px;gap:6px;font-weight:600;font-size:.85rem}
+.uic-label{white-space:nowrap}
+@media (max-width:640px),(pointer:coarse){
+  button,.btn,select,input[type=text],input[type=email],input[type=password],input[type=number],input[type=search]{min-height:44px}
+  nav a{min-height:44px;display:inline-flex;align-items:center;padding:4px 8px}
+  .uic{width:44px;height:44px;min-height:44px}.uic.login{width:auto}
+  .acct .lang{min-height:44px}
+  .cplay{width:44px;height:44px;min-height:44px}
+  footer.site a,footer.site button{padding-block:10px}
+}
+@media (max-width:640px){.brand span{font-size:1.2rem}.acct .lo{display:none}.top .wrap{gap:6px}.acct .lang{padding:2px 10px}}
+@media (max-width:440px){.uic-label{display:none}.uic.login{width:44px;padding:0}}
+/* ---- Covers: a dark scrim under the title and writer so small text stays readable ---- */
+.cover .scrim{position:absolute;inset:auto 0 0 0;height:60%;background:linear-gradient(to top,rgba(0,0,0,.66),rgba(0,0,0,0));pointer-events:none}
+.cover>.g,.cover>.cap{position:relative;z-index:1}
+.cover .t{text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.cover .a{text-transform:none;letter-spacing:0;font-size:.8rem;opacity:.95}
+/* ---- Book cards ---- */
+.card.book{padding:12px;gap:10px}
+.card h3{font-size:1rem;line-height:1.3}
+.cardfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}
+.cardfoot .meta{gap:6px;flex-wrap:wrap}
+.cplay{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;justify-content:center;flex:none}
+@media (max-width:480px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card.book{padding:10px}.cover .t{font-size:.82rem}.cover .a{font-size:.72rem}}
+/* ---- Continue listening ---- */
+.resume{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px}
+.resume .cover{padding:10%;border-radius:6px}.resume .cover .cap{display:none}.resume .cover .g{font-size:1.5rem}.resume .cover .scrim{display:none}
+.resume h2{font-size:.95rem;font-weight:600;color:var(--muted);letter-spacing:0}
+.resume h3{font-size:1.15rem;margin-top:2px}
+@media (max-width:560px){.resume{grid-template-columns:56px minmax(0,1fr)}.resume>button{grid-column:1/-1;justify-content:center}}
+/* ---- Book page ---- */
+.bookact{margin:0 0 16px;gap:10px}
+button.big{min-height:52px;padding:10px 24px;font-size:1.05rem}
+button svg{flex:none}
+.trialoffer{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--accent);border-radius:12px;padding:12px 16px;margin-bottom:16px;background:color-mix(in srgb,var(--accent) 8%,var(--surface))}
+.blurb{max-width:62ch;line-height:1.75;margin-bottom:4px}
+/* ---- Plans ---- */
+.plan.best{position:relative;border-width:2px}
+.plan.best::before{content:attr(data-badge);position:absolute;top:-13px;left:20px;background:var(--accent);color:var(--accent-ink);font-size:.8rem;font-weight:600;padding:2px 12px;border-radius:99px}
+.faq{margin-top:40px;max-width:720px}.faq h2{font-size:1.3rem;margin-bottom:8px}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;padding:12px 4px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:1.4rem;line-height:1;color:var(--muted);flex:none}
+.faq details[open] summary::after{content:"\2013"}
+.faq details p{color:var(--muted);padding:0 4px 16px;max-width:62ch}
+.empty.err h2{font-size:1.25rem;margin-bottom:6px}
+/* ---- Password field ---- */
+.pwrap{position:relative}.pwrap input{padding-right:48px}
+.pwtog{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:44px;padding:0;border:0;background:none;color:var(--muted);justify-content:center;border-radius:10px}
+.pwtog:hover{color:var(--ink);border-color:transparent}
+.pwtog[aria-pressed="true"]{color:var(--accent)}
+.cardfoot{margin-top:auto}
+.chapters li{flex-wrap:nowrap}.chapters li .ct{min-width:0;flex:1}.chapters li button{flex:none}
+html[lang="bn"] nav a{font-size:.92rem}
 </style>
 </head><body>
+<a href="#view" class="skip-link" data-act="skip">Skip to main content</a>
 <header class="top"><div class="wrap"><a class="brand" href="#home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6h24c8.3 0 15 6.7 15 15v12c0 8.3-6.7 15-15 15H30L17 60V48C10.5 46.5 5 40.5 5 33V21C5 12.7 11.7 6 20 6z" fill="var(--accent)"/><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M17 23v8" stroke="var(--accent-ink)"/><path d="M25 18v18" stroke="var(--accent-ink)"/><path d="M33 12v30" stroke="var(--ember)"/><path d="M41 21v12" stroke="var(--accent-ink)"/><path d="M49 24v6" stroke="var(--accent-ink)"/></g></svg><span>কথক</span></a><nav id="nav" aria-label="Main"></nav><div class="acct" id="acct"></div></div></header>
-<main class="wrap" id="view"></main>
-<footer class="site"><div class="wrap"><div class="ftgrid">
-<div class="ftbrand"><a class="brand" href="#home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6h24c8.3 0 15 6.7 15 15v12c0 8.3-6.7 15-15 15H30L17 60V48C10.5 46.5 5 40.5 5 33V21C5 12.7 11.7 6 20 6z" fill="var(--accent)"/><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M17 23v8" stroke="var(--accent-ink)"/><path d="M25 18v18" stroke="var(--accent-ink)"/><path d="M33 12v30" stroke="var(--ember)"/><path d="M41 21v12" stroke="var(--accent-ink)"/><path d="M49 24v6" stroke="var(--accent-ink)"/></g></svg><span>কথক</span></a><p>Stories in Bangla &amp; English, made for listening.</p></div>
-<div class="col"><h4>Explore</h4><a href="#library">Library</a><a href="#plans">Plans</a></div>
-<div class="col"><h4>Account</h4><span id="ftacct" class="col"></span></div>
-<div class="col"><h4>Trust</h4><a href="#privacy">Privacy notice (PDPA 2026)</a><a href="#terms">Terms and payments</a></div>
-</div><div class="ftbase"><span>© <span id="yr">2026</span> Kothok</span><span>Some chapters are read aloud by synthetic (AI) voices.</span></div></div></footer>
+<main class="wrap" id="view" tabindex="-1"><noscript><p class="empty" style="margin-top:40px">Kothok needs JavaScript to run. Please turn it on and reload.</p></noscript></main>
+<footer class="site" id="foot"></footer>
 <div id="player" class="player" hidden></div><div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
