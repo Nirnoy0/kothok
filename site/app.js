@@ -55,6 +55,7 @@ const daysLeft=d=>Math.max(0,Math.ceil((new Date(d)-Date.now())/DAY));
 const fmtD=d=>d?new Date(d).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}):"";
 const planName=id=>(S.plans.find(p=>p.id===id)||{}).name||id;
 const bookOf=id=>S.books.find(b=>b.id===id),chOf=id=>S.chs.filter(c=>c.book_id===id).sort((a,b)=>a.idx-b.idx);
+const pubBooks=()=>S.books.filter(b=>!b.hidden||isAdmin());
 const canPlay=c=>c.free||active()||isAdmin();
 function toast(m){document.querySelectorAll(".toast").forEach(x=>x.remove());const t=document.createElement("div");t.className="toast";t.textContent=m;t.setAttribute("role","status");document.body.append(t);setTimeout(()=>t.remove(),3600)}
 function errMsg(e){const m=(e&&e.message)||String(e);if(/Invalid login/i.test(m))return L("Wrong email or password.");if(/Email not confirmed/i.test(m))return L("Please confirm your email first. Check your inbox for the link.");if(/already registered/i.test(m))return L("This email already has an account. Log in instead.");if(/duplicate key/i.test(m))return L("This transaction ID was already submitted.");if(/over_email_send_rate_limit|email rate limit/i.test(m))return L("Too many emails were sent. Please wait a few minutes and try again.");if(/over_request_rate_limit|request rate limit|too many requests/i.test(m))return L("Too many attempts from this connection. Wait 5 minutes, then press the button once.");if(/context deadline|timeout|504/i.test(m))return L("The server is busy. Wait a minute, then try once more.");return m}
@@ -130,8 +131,8 @@ function resumeCard(){
 /* ---------- views ---------- */
 function viewHome(){
   if(S.loadErr)return errorView();
-  const en=S.books.filter(b=>b.lang==="en"),bnb=S.books.filter(b=>b.lang==="bn"),pick=[...en.slice(0,2),...bnb.slice(0,2)];
-  for(const b of S.books){if(pick.length>=4)break;if(!pick.includes(b))pick.push(b)}
+  const pbk=pubBooks(),en=pbk.filter(b=>b.lang==="en"),bnb=pbk.filter(b=>b.lang==="bn"),pick=[...en.slice(0,2),...bnb.slice(0,2)];
+  for(const b of pbk){if(pick.length>=4)break;if(!pick.includes(b))pick.push(b)}
   return `<section class="hero"><div><h1>${L("Stories to listen to, in English and বাংলা")}</h1><p class="lead">${L("Famous books read aloud. Listen free to chapter 1 of every title, or subscribe for a set number of days and hear everything.")}</p><div class="cta"><a class="btn play" href="#library">${L("Browse the library")}</a>${S.user?`<a class="btn" href="#plans">${L("See plans")}</a>`:`<button class="primary" data-act="signup">${L("Sign up free")}</button><button class="ghost" data-act="login">${L("Log in")}</button>`}</div></div><div class="stack" aria-hidden="true">${pick.slice(0,3).map(b=>cover(b)).join("")}</div></section>
   ${resumeCard()?`<section class="block" style="padding-bottom:0">${resumeCard()}</section>`:""}
   <section class="block"><div class="shelfhead" style="margin-top:0"><h2>${L("Start here")}</h2><a href="#library" class="meta">${L("See all")}</a></div>${pick.length?`<div class="grid">${pick.map(b=>bookCard(b,true)).join("")}</div>`:`<div class="empty">${L("No books have been added yet. Come back soon.")}</div>`}</section>
@@ -140,12 +141,12 @@ function viewHome(){
 }
 function viewLibrary(){
   if(S.loadErr)return errorView();
-  const shelf=l=>{const bs=S.books.filter(b=>b.lang===l);return bs.length?`<div class="shelf" data-lang="${l}"><div class="shelfhead"><h2>${l==="en"?L("English books"):"বাংলা বই"}</h2><span class="meta">${nTitles(bs.length)}</span></div><div class="grid">${bs.map(b=>bookCard(b,false)).join("")}</div></div>`:""};
-  return `${band("",L("Find your next story"),L("Chapter 1 of every title is free."),`<div class="libtools"><div class="chips" role="group" aria-label="${L("Language")}"><button aria-pressed="true" data-act="libf" data-l="all">${L("All")}</button><button aria-pressed="false" data-act="libf" data-l="en">${L("English")}</button><button aria-pressed="false" data-act="libf" data-l="bn" lang="bn">বাংলা</button></div><input type="search" id="libq" placeholder="${L("Search title or author")}" aria-label="${L("Search the library")}"></div>`)}<section class="block" style="padding-top:8px">${shelf("en")}${shelf("bn")}${S.books.length?"":`<div class="empty">${L("No books have been added yet. Come back soon.")}</div>`}<div class="empty" id="libempty" hidden>${L("No books match. Try another word.")}</div></section>`;
+  const pbk=pubBooks(),shelf=l=>{const bs=pbk.filter(b=>b.lang===l);return bs.length?`<div class="shelf" data-lang="${l}"><div class="shelfhead"><h2>${l==="en"?L("English books"):"বাংলা বই"}</h2><span class="meta">${nTitles(bs.length)}</span></div><div class="grid">${bs.map(b=>bookCard(b,false)).join("")}</div></div>`:""};
+  return `${band("",L("Find your next story"),L("Chapter 1 of every title is free."),`<div class="libtools"><div class="chips" role="group" aria-label="${L("Language")}"><button aria-pressed="true" data-act="libf" data-l="all">${L("All")}</button><button aria-pressed="false" data-act="libf" data-l="en">${L("English")}</button><button aria-pressed="false" data-act="libf" data-l="bn" lang="bn">বাংলা</button></div><input type="search" id="libq" placeholder="${L("Search title or author")}" aria-label="${L("Search the library")}"></div>`)}<section class="block" style="padding-top:8px">${shelf("en")}${shelf("bn")}${pbk.length?"":`<div class="empty">${L("No books have been added yet. Come back soon.")}</div>`}<div class="empty" id="libempty" hidden>${L("No books match. Try another word.")}</div></section>`;
 }
 function viewBook(id){
   if(S.loadErr)return errorView();
-  const b=bookOf(id);if(!b)return `${band("",L("Book not found."))}<section class="block"><div class="empty"><a class="btn" href="#library">${L("Back to library")}</a></div></section>`;
+  const b=bookOf(id);if(!b||(b.hidden&&!isAdmin()))return `${band("",L("Book not found."))}<section class="block"><div class="empty"><a class="btn" href="#library">${L("Back to library")}</a></div></section>`;
   const cs=chOf(id),full=active()||isAdmin(),sv=JL.get("kothok.pos",{})[id],svc=sv&&!sv.full?cs.find(c=>c.idx===sv.ci):null,svk=svc?cs.indexOf(svc)+1:0;
   const resume=sv&&(sv.full?(b.full_audio_path&&full):(svc&&canPlay(svc))),c1=cs[0];
   const main=resume?(sv.full?`<button class="play big" data-act="playfull" data-b="${esc(id)}">${I("play",20)} ${L("Continue")}: ${L("Full audiobook")}</button>`:`<button class="play big" data-act="play" data-b="${esc(id)}" data-i="${svc.idx}">${I("play",20)} ${L("Continue")}: ${L("Chapter")} ${svk}</button>`):(c1&&canPlay(c1)?`<button class="play big" data-act="play" data-b="${esc(id)}" data-i="${c1.idx}">${I("play",20)} ${L("Play chapter 1")}</button>`:"");
