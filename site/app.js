@@ -187,7 +187,7 @@ async function fillAccount(){
   if(a&&pay.data&&pay.data.length)a.innerHTML=`<h3 style="margin-top:12px">${L("Payments")}</h3><div class="tablewrap"><table><tr><th>${L("Date")}</th><th>${L("Plan")}</th><th>${L("Txn ID")}</th><th>${L("Status")}</th></tr>${pay.data.map(x=>`<tr><td>${fmtD(x.created_at)}</td><td>${esc(planName(x.plan_id))}</td><td>${esc(x.txn)}</td><td><span class="pill ${x.status==="confirmed"?"ok":x.status==="pending"?"warn":"bad"}">${L(x.status)}</span></td></tr>`).join("")}</table></div>`;
   if(d&&dsr.data&&dsr.data.length)d.innerHTML=`<h3 style="margin-top:12px">${L("Your requests")}</h3><div class="tablewrap"><table><tr><th>${L("Sent")}</th><th>${L("Type")}</th><th>${L("Due")}</th><th>${L("Status")}</th></tr>${dsr.data.map(x=>`<tr><td>${fmtD(x.created_at)}</td><td>${esc(x.kind)}</td><td>${fmtD(x.due_at)}</td><td>${esc(x.status)}</td></tr>`).join("")}</table></div>`;
 }
-const contactLine=()=>CFG.CONTACT_EMAIL?`<p>Write to <a href="mailto:${esc(CFG.CONTACT_EMAIL)}">${esc(CFG.CONTACT_EMAIL)}</a>.</p>`:`<p class="meta">Contact details are not set yet. Add CONTACT_EMAIL in config.js.</p>`;
+const contactLine=()=>CFG.CONTACT_EMAIL?`<p>Write to <a href="mailto:${esc(CFG.CONTACT_EMAIL)}">${esc(CFG.CONTACT_EMAIL)}</a>.</p>`:`<p>Send us a written request from your <a href="#account">account page</a>.</p>`;
 const englishOnly=()=>bn()?`<p class="meta" lang="bn">এই পাতা আপাতত শুধু ইংরেজিতে আছে।</p>`:"";
 function viewTerms(){return `${band("",L("Terms and payments"))}<section class="block prose" lang="en">${englishOnly()}<p class="meta">Draft. Have your lawyer review it before launch.</p>
 <h3>Plans</h3><p>You pay once for a set number of days. Plans do not renew by themselves. Chapter 1 of every title is free to listen to.</p>
@@ -658,7 +658,7 @@ document.addEventListener("submit",async e=>{
     LS.set("kothok.consent",JSON.stringify({marketing:$("#suMkt").checked}));
     const r=await sb.auth.signUp({email,password:pw,options:{data:{handle},emailRedirectTo:location.origin+location.pathname}});
     if(r.error){$("#suErr").textContent=errMsg(r.error);return}
-    if(r.data.user&&r.data.user.identities&&r.data.user.identities.length===0){$("#suErr").textContent="This email already has an account. Log in instead.";return}
+    if(r.data.user&&r.data.user.identities&&r.data.user.identities.length===0){$("#suErr").textContent=L("This email already has an account. Log in instead.");return}
     if(r.data.session){closeModal();toast(L("Welcome to Kothok"));location.hash="plans";await refresh()}
     else openModal(`<h2>${L("Check your email")}</h2><p>${bn()?`আমরা <b>${esc(email)}</b> ঠিকানায় একটি নিশ্চিতকরণ লিংক পাঠিয়েছি। লিংকটি খুলুন, তারপর ফিরে এসে লগ ইন করুন। এক মিনিটের মধ্যে না এলে স্প্যাম দেখুন, তারপর একবার “আবার ইমেইল পাঠান” চাপুন।`:`We sent a confirmation link to <b>${esc(email)}</b>. Open it, then come back and log in. No email after a minute? Check spam, then press Resend once.`}</p><div class="row"><button class="primary" data-act="login">${L("Log in")}</button><button data-act="resend" data-email="${esc(email)}">${L("Resend email")}</button></div><div id="rsMsg" class="meta" role="status"></div>`);
   }else if(id==="loginForm"){
