@@ -366,6 +366,10 @@ button:active,.btn:active,.tabbar a:active,.card.book:active{transform:scale(.97
   input[type=range].pr{height:44px}
   .pseekrow.big{margin-top:0}
 }
+/* Phone turned sideways: drop the big cover so the controls fit */
+@media (orientation:landscape) and (max-height:500px){
+  .pbig{display:none}.ps-main{gap:6px}.ps-meta{margin-top:0}.ps-meta h2{font-size:1.2rem}.pbtns.big{margin-top:0}.ps-top{padding-block:2px}
+}
 /* ---- Phones ---- */
 @media (max-width:720px){
   :root{--tabh:calc(60px + env(safe-area-inset-bottom,0px))}
