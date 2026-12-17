@@ -56,6 +56,7 @@ const fmtD=d=>d?new Date(d).toLocaleDateString("en-GB",{day:"2-digit",month:"sho
 const planName=id=>(S.plans.find(p=>p.id===id)||{}).name||id;
 const bookOf=id=>S.books.find(b=>b.id===id),chOf=id=>S.chs.filter(c=>c.book_id===id).sort((a,b)=>a.idx-b.idx);
 const pubBooks=()=>S.books.filter(b=>!b.hidden||isAdmin());
+const chTitle=t=>String(t||"").replace(/^\s*\d{1,3}\s*[-–.:]\s+/,"")||t;
 const canPlay=c=>c.free||active()||isAdmin();
 function toast(m){document.querySelectorAll(".toast").forEach(x=>x.remove());const t=document.createElement("div");t.className="toast";t.textContent=m;t.setAttribute("role","status");document.body.append(t);setTimeout(()=>t.remove(),3600)}
 function errMsg(e){const m=(e&&e.message)||String(e);if(/Invalid login/i.test(m))return L("Wrong email or password.");if(/Email not confirmed/i.test(m))return L("Please confirm your email first. Check your inbox for the link.");if(/already registered/i.test(m))return L("This email already has an account. Log in instead.");if(/duplicate key/i.test(m))return L("This transaction ID was already submitted.");if(/over_email_send_rate_limit|email rate limit/i.test(m))return L("Too many emails were sent. Please wait a few minutes and try again.");if(/over_request_rate_limit|request rate limit|too many requests/i.test(m))return L("Too many attempts from this connection. Wait 5 minutes, then press the button once.");if(/context deadline|timeout|504/i.test(m))return L("The server is busy. Wait a minute, then try once more.");return m}
@@ -93,6 +94,10 @@ function renderNav(){
   document.documentElement.lang=S.lang;
   document.documentElement.dataset.bg=(window.KOTHOK&&window.KOTHOK.BG_STYLE)||"hero";
   $("#nav").innerHTML=`<a href="#library"${cur("library")+(h.startsWith("book")?' aria-current="page"':"")}>${L("Library")}</a><a href="#plans"${cur("plans")}>${L("Plans")}</a>${isAdmin()?`<a href="#admin"${cur("admin")}>${L("Admin")}</a>`:""}`;
+  const tb=$("#tabbar");if(tb){const on=x=>cur(x)||(x==="library"&&h.startsWith("book/")?' aria-current="page"':"");
+    tb.setAttribute("aria-label",L("Explore"));
+    tb.innerHTML=[["home","home","Home"],["library","books","Library"],["plans","tag","Plans"],["account","user","Account"],...(isAdmin()?[["admin","gear","Admin"]]:[])].map(t=>`<a href="#${t[0]}"${on(t[0])}>${I(t[1],24)}<span>${L(t[2])}</span></a>`).join("")}
+  document.body.classList.toggle("signed",!!S.user);
   const lang=`<button class="sm ghost lang" data-act="langtog" lang="${bn()?"en":"bn"}" aria-label="${L("Switch language")}">${bn()?"English":"বাংলা"}</button>`;
   $("#acct").innerHTML=lang+(S.user?`<a class="uic" href="#account" title="${esc(S.profile?.handle||S.user.email)}" aria-label="${L("Your account")}">${ICON_USER}</a><button class="sm ghost lo" data-act="logout">${L("Log out")}</button>`:`<button class="uic login" data-act="login">${ICON_USER}<span class="uic-label">${L("Log in")}</span></button>`);
   const sk=document.querySelector(".skip-link");if(sk)sk.textContent=L("Skip to main content");
@@ -125,7 +130,7 @@ function resumeInfo(){
 }
 function resumeCard(){
   const r=resumeInfo();if(!r)return"";
-  return `<div class="resume"><div class="rc" aria-hidden="true">${cover(r.b)}</div><div class="rt"><h2>${L("Continue listening")}</h2><h3>${esc(r.b.title)}</h3><p class="meta">${r.full?L("Full audiobook"):L("Chapter")+" "+r.k+": "+esc(r.c.title)}</p></div><button class="play" data-act="${r.full?"playfull":"play"}" data-b="${esc(r.b.id)}"${r.full?"":` data-i="${r.c.idx}"`}>${I("play",18)} ${L("Continue")}</button></div>`;
+  return `<div class="resume"><div class="rc" aria-hidden="true">${cover(r.b)}</div><div class="rt"><h2>${L("Continue listening")}</h2><h3>${esc(r.b.title)}</h3><p class="meta">${r.full?L("Full audiobook"):L("Chapter")+" "+r.k+": "+esc(chTitle(r.c.title))}</p></div><button class="play" data-act="${r.full?"playfull":"play"}" data-b="${esc(r.b.id)}"${r.full?"":` data-i="${r.c.idx}"`}>${I("play",18)} ${L("Continue")}</button></div>`;
 }
 
 /* ---------- views ---------- */
@@ -156,7 +161,7 @@ function viewBook(id){
   <div class="row bookact">${main}${b.full_audio_path?`<button class="${full?"":"ghost"}" data-act="playfull" data-b="${esc(id)}">${full?I("play",18)+" "+L("Play full audiobook"):"🔒 "+L("Full audiobook (members)")}</button>`:""}</div>${offer}
   ${b.blurb?`<p class="blurb">${esc(b.blurb)}</p>`:""}
   <dl class="spec">${spec.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>
-  <ul class="chapters">${cs.map((c,n)=>{const ok=canPlay(c);return `<li ${P.book===id&&P.ci===c.idx&&!P.full?'aria-current="true"':""}><span class="ct"><b>${n+1}. ${esc(c.title)}</b></span>${c.free&&!full?`<span class="pill ok">${L("Free")}</span>`:""}<button class="${ok?"play":"ghost"}" data-act="play" data-b="${esc(id)}" data-i="${c.idx}">${ok?I("play",16)+" "+L("Play"):"🔒 "+L("Unlock")}</button></li>`}).join("")}</ul>
+  <ul class="chapters">${cs.map((c,n)=>{const ok=canPlay(c);return `<li ${P.book===id&&P.ci===c.idx&&!P.full?'aria-current="true"':""}><span class="ct"><b>${n+1}. ${esc(chTitle(c.title))}</b></span>${c.free&&!full?`<span class="pill ok">${L("Free")}</span>`:""}<button class="${ok?"play":"ghost"}" data-act="play" data-b="${esc(id)}" data-i="${c.idx}" aria-label="${ok?L("Play"):L("Unlock")}: ${esc(chTitle(c.title))}">${I(ok?"play":"lock",18)}<span class="lbl">${ok?L("Play"):L("Unlock")}</span></button></li>`}).join("")}</ul>
   <div id="scr"></div></div></div></section>`;
 }
 function perMonth(p,base){const per=p.price&&p.days>30?Math.round(p.price/p.days*30):0;if(!per)return"";const save=base?Math.round((1-per/base.price)*100):0;return bn()?`মাসে প্রায় ৳${per}${save>0?`, ${save}% সাশ্রয়`:""}`:`About ৳${per} a month${save>0?`, save ${save}%`:""}`}
@@ -265,6 +270,12 @@ const A=P.audio;A.preload="metadata";A.defaultPlaybackRate=PS.speed;A.playbackRa
 const fmtT=s=>{if(!isFinite(s)||s<0)return"0:00";s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,"0");return h?h+":"+String(m).padStart(2,"0")+":"+x:m+":"+x};
 const IC={
   play:'<path d="M8 5v14l11-7z" fill="currentColor"/>',
+  lock:'<path d="M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9h-13z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  books:'<path d="M5 4h4v16H5zM11 4h4v16h-4zM17 5l3.5-.7L23 19.5l-3.5.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  tag:'<path d="M3 12V4h8l10 10-8 8zM7.5 8.5h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
+  user:'<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  gear:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   pause:'<path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/>',
   prev:'<path d="M6 5h2v14H6zM20 5v14L9 12z" fill="currentColor"/>',
   next:'<path d="M16 5h2v14h-2zM4 5v14l11-7z" fill="currentColor"/>',
@@ -469,7 +480,7 @@ function renderQueue(){
   const el=$(".js-p-chapters");if(!el||!P.book)return;
   const b=bookOf(P.book),cs=chOf(P.book);let h="";
   if(b.full_audio_path){const ok=active()||isAdmin();h+=`<button class="pqrow${P.full?" now":""}" data-act="playfull" data-b="${esc(P.book)}"><span class="pqn">${P.full&&P.playing?EQ:"★"}</span><span class="pqt">${L("Full audiobook")}</span><span class="pqm">${ok?"":L("Members")}</span></button>`}
-  h+=cs.map((c,k)=>{const now=!P.full&&c.idx===P.ci;return `<button class="pqrow${now?" now":""}" data-act="play" data-b="${esc(P.book)}" data-i="${c.idx}"><span class="pqn">${now&&P.playing?EQ:k+1}</span><span class="pqt">${esc(c.title)}</span><span class="pqm">${canPlay(c)?(c.free?L("Free"):""):L("Members")}</span></button>`}).join("");
+  h+=cs.map((c,k)=>{const now=!P.full&&c.idx===P.ci;return `<button class="pqrow${now?" now":""}" data-act="play" data-b="${esc(P.book)}" data-i="${c.idx}"><span class="pqn">${now&&P.playing?EQ:k+1}</span><span class="pqt">${esc(chTitle(c.title))}</span><span class="pqm">${canPlay(c)?(c.free?L("Free"):""):L("Members")}</span></button>`}).join("");
   if(!h)h=`<div class="empty">${L("No chapters yet.")}</div>`;
   if(h!==P.qHtml){P.qHtml=h;el.innerHTML=h}
 }
@@ -497,7 +508,7 @@ function syncPlayer(){
   if(!b||(!P.full&&!c)){el.hidden=true;return}
   if(!el.dataset.built)buildPlayer(el);
   el.hidden=false;
-  const k=P.full?0:chOf(P.book).findIndex(x=>x.idx===P.ci)+1,sub=P.full?L("Full audiobook"):`${L("Chapter")} ${k}: ${c.title}`;
+  const k=P.full?0:chOf(P.book).findIndex(x=>x.idx===P.ci)+1,sub=P.full?L("Full audiobook"):`${L("Chapter")} ${k}: ${chTitle(c.title)}`;
   el.querySelectorAll(".js-title").forEach(x=>x.textContent=b.title);
   el.querySelectorAll(".js-sub").forEach(x=>x.textContent=sub);
   el.querySelectorAll(".js-auth").forEach(x=>x.textContent=b.author||"");
@@ -523,9 +534,9 @@ function syncPlayer(){
 function renderPlayer(){syncPlayer()}
 function playerAct(a,t){
   switch(a){
-    case "pexpand":P.open=true;syncPlayer();setTimeout(()=>{const x=$(".psheet [data-act=pcollapse]");if(x)x.focus()},0);return true;
-    case "pcollapse":P.open=false;syncPlayer();setTimeout(()=>{const x=$(".pm-open");if(x)x.focus()},0);return true;
-    case "pclose":pauseAll();savePos();P.book=null;P.open=false;P.mode=null;P.covBook=null;clearSleep();syncPlayer();return true;
+    case "pexpand":if(!P.open&&!(history.state&&history.state.sheet))history.pushState({sheet:1},"");P.open=true;syncPlayer();setTimeout(()=>{const x=$(".psheet [data-act=pcollapse]");if(x)x.focus()},0);return true;
+    case "pcollapse":dropSheetState();P.open=false;syncPlayer();setTimeout(()=>{const x=$(".pm-open");if(x)x.focus()},0);return true;
+    case "pclose":dropSheetState();pauseAll();savePos();P.book=null;P.open=false;P.mode=null;P.covBook=null;clearSleep();syncPlayer();return true;
     case "pback":skipBy(-PS.skip);return true;
     case "pfwd":skipBy(PS.skip);return true;
     case "pspeed":setSpeed(SPEEDS[(SPEEDS.indexOf(PS.speed)+1)%SPEEDS.length]||1);return true;
@@ -535,11 +546,21 @@ function playerAct(a,t){
     case "pauto":PS.auto=!PS.auto;savePS();syncPlayer();return true;
     case "ptint":PS.tint=!PS.tint;savePS();syncPlayer();return true;
     case "ptxt":PS.txt=Math.min(1.8,Math.max(.8,+(PS.txt+.1*(+t.dataset.d)).toFixed(2)));savePS();syncPlayer();return true;
-    case "ptab":P.tab=t.dataset.t;P.open=true;syncPlayer();return true;
+    case "ptab":{P.tab=t.dataset.t;P.open=true;syncPlayer();const sd=$(".ps-side");if(sd&&matchMedia("(max-width:860px)").matches)sd.scrollIntoView({block:"start",behavior:"smooth"});return true}
     case "psent":if(P.mode==="tts")speakFrom(+t.dataset.i);return true;
   }
   return false;
 }
+const dropSheetState=()=>{if(history.state&&history.state.sheet)history.back()};
+function closeSheet(){if(P.open){P.open=false;syncPlayer()}}
+window.addEventListener("popstate",closeSheet);
+window.addEventListener("hashchange",closeSheet);
+let swipeY=null;
+document.addEventListener("touchstart",e=>{const t=e.target,b=$(".ps-body");swipeY=P.open&&t.closest&&t.closest(".ps-top,.pbig,.ps-meta")&&b&&b.scrollTop<=0?e.touches[0].clientY:null},{passive:true});
+document.addEventListener("touchend",e=>{if(swipeY!==null&&e.changedTouches[0].clientY-swipeY>90){dropSheetState();closeSheet()}swipeY=null},{passive:true});
+/* phone layout turns tables into cards: each cell needs its column name */
+function labelTables(){document.querySelectorAll("#view .tablewrap table").forEach(tb=>{const hs=[...tb.querySelectorAll("th")].map(x=>x.textContent);tb.querySelectorAll("tr").forEach(tr=>tr.querySelectorAll("td").forEach((td,i)=>{td.dataset.l=hs[i]||""}))})}
+new MutationObserver(labelTables).observe($("#view"),{childList:true,subtree:true});
 document.addEventListener("input",e=>{
   const el=e.target;if(!el||!el.classList)return;
   if(el.classList.contains("js-seek")){P.dragging=true;previewSeek(el.value/1000);document.querySelectorAll(".js-seek").forEach(x=>{x.value=el.value;setFill(x)})}
@@ -547,7 +568,7 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{const el=e.target;if(el&&el.classList&&el.classList.contains("js-seek")){commitSeek(el.value/1000);P.dragging=false;updProg()}});
 document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"&&P.open){P.open=false;syncPlayer();return}
+  if(e.key==="Escape"&&P.open){dropSheetState();P.open=false;syncPlayer();return}
   if(!P.book||e.ctrlKey||e.metaKey||e.altKey)return;
   const tg=e.target,tag=tg&&tg.tagName;if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(tg&&tg.isContentEditable))return;
   if(e.code==="Space"&&tag!=="BUTTON"&&tag!=="A"){e.preventDefault();togglePlay()}

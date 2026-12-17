@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-bg="hero"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-bg="hero"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kothok Audiobooks</title>
 <meta name="description" content="Kothok: audiobooks in Bangla and English. Listen free to chapter 1 of every title.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Kothok"><meta property="og:title" content="Kothok Audiobooks"><meta property="og:description" content="Famous books read aloud in Bangla and English. Chapter 1 of every title is free."><meta property="og:image" content="https://kothok.pages.dev/icon-512.png"><meta name="twitter:card" content="summary">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0A7A5A">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0F2A24"><link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&family=Bricolage+Grotesque:wght@600;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap">
 <style>
@@ -354,12 +354,104 @@ button svg{flex:none}
 .cardfoot{margin-top:auto}
 .chapters li{flex-wrap:nowrap}.chapters li .ct{min-width:0;flex:1}.chapters li button{flex:none}
 html[lang="bn"] nav a{font-size:.92rem}
+/* ---- Touch ---- */
+a,button,summary,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:active,.btn:active,.tabbar a:active,.card.book:active{transform:scale(.97)}
+@media (hover:none){.pplay:hover{transform:none}}
+.tabbar{display:none}
+.chapters button .lbl{margin:0}
+@media (max-width:860px){
+  .pbig{width:min(72%,300px,calc(34vh * .75))}
+  .pchip{min-height:44px;min-width:44px}
+  input[type=range].pr{height:44px}
+  .pseekrow.big{margin-top:0}
+}
+/* ---- Phones ---- */
+@media (max-width:720px){
+  :root{--tabh:calc(60px + env(safe-area-inset-bottom,0px))}
+  .top nav,body.signed .acct .uic{display:none}
+  .acct{margin-left:auto}
+  .uic.login{width:auto;padding:0 14px 0 10px}.uic-label{display:inline}
+  .tabbar{flex-wrap:nowrap;gap:0;margin:0;display:flex;position:fixed;left:0;right:0;bottom:0;z-index:24;height:var(--tabh);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:var(--surface);border-top:1px solid var(--line)}
+  .tabbar a{padding:0;border-radius:0;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:var(--muted);font-size:.72rem;font-weight:600;line-height:1.2}
+  .tabbar a svg{box-sizing:content-box;padding:2px 14px;border-radius:99px}
+  .tabbar a[aria-current="page"]{background:none;color:var(--ink)}
+  .tabbar a[aria-current="page"] svg{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
+  footer.site{margin-top:32px;padding-block:32px calc(20px + var(--tabh))}
+  body:has(#player:not([hidden])) footer.site{padding-bottom:calc(88px + var(--tabh))}
+  .ftgrid{gap:20px 16px}.ftgrid .col{gap:0}.ftbase{margin-top:20px}
+  .player{bottom:var(--tabh)}
+  .pmini{margin:0 8px 8px;padding:8px 10px;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  section.block{padding-block:28px}
+
+  /* home: books come into view sooner */
+  html[data-bg="hero"] .hero,.hero{padding-block:28px 24px;gap:24px}
+  .hero h1{font-size:clamp(1.9rem,8.6vw,2.6rem)}
+  .hero p.lead{font-size:1.02rem;margin-top:12px}
+  .hero .cta{margin-top:20px;gap:10px}
+  .hero .cta>*{flex:1 1 140px;justify-content:center;min-height:48px}
+  .hero .cta [data-act="login"]{display:none}
+  .stack{height:auto;display:flex;justify-content:center;padding-block:6px}
+  .stack .cover,.stack .cover:nth-child(n){position:relative;left:auto;top:auto;width:32%;max-width:130px;margin-inline:-2%}
+  .stack .cover:nth-child(2){margin-top:-8px}
+  .steps{gap:10px;margin-top:14px}
+  .step{display:grid;grid-template-columns:32px minmax(0,1fr);gap:2px 14px;padding:16px}
+  .step b{grid-row:span 2}
+  .ctaband{padding:24px 20px}.ctaband .row{width:100%}.ctaband .row>*{flex:1 1 140px;justify-content:center}
+  .card .cardfoot .pill{display:none}
+
+  /* library */
+  .libtools .chips{width:100%;flex-wrap:nowrap}.libtools .chips button{flex:1;justify-content:center}
+  .libtools input{max-width:none;flex-basis:100%}
+  .shelf{margin-top:8px}
+
+  /* book page: the cover sits across the edge of the green band */
+  html[data-bg] .pagehead:has(+.bookpage){text-align:center;align-items:center;padding-block:16px 88px}
+  .pagehead:has(+.bookpage) .eyebrow{align-self:flex-start;min-height:44px;margin-block:-10px}
+  .pagehead:has(+.bookpage) .lead{margin-inline:auto}
+  section.block.bookpage{padding-top:0}
+  .bookpage .split{gap:20px}
+  .bookpage .side .cover{width:min(52%,220px);max-width:none;margin:-64px auto 0;box-shadow:0 18px 36px rgba(0,0,0,.35)}
+  .bookact button{width:100%;justify-content:center;min-height:52px}
+  .trialoffer button{width:100%;justify-content:center}
+  .spec{padding:14px 16px;gap:8px 16px}
+  .chapters li{position:relative;padding:8px 8px 8px 14px;min-height:60px;gap:8px}
+  .chapters li .ct b{font-weight:600}
+  .chapters li button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;justify-content:center}
+  .chapters li button::after{content:"";position:absolute;inset:0}
+  .chapters li button:active{transform:none}
+  .chapters li:active{background:var(--surface2)}
+  .chapters .lbl{display:none}
+
+  /* dialogs rise from the bottom, near the thumb */
+  .modal{align-items:flex-end;padding:env(safe-area-inset-top,0px) 0 0;overscroll-behavior:contain}
+  .modal .box{margin:auto 0 0;max-width:none;border-radius:20px 20px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom,0px));animation:pup .22s ease-out}
+  .modal .box .row>button{flex:1 1 140px;justify-content:center;min-height:48px}
+
+  /* plans, account, admin */
+  .plans{gap:16px}.plan{padding:18px;gap:10px}
+  .plan button{justify-content:center;min-height:48px}
+  .tabs{margin-block:12px}.tabs button{flex:1 1 28%;justify-content:center;padding-inline:8px}
+  .tablewrap{overflow:visible;border:0;background:none}
+  .tablewrap table,.tablewrap tbody{display:block;min-width:0}
+  .tablewrap tr{display:block;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 14px;margin-bottom:10px}
+  .tablewrap tr:first-child{display:none}
+  .tablewrap td{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 12px;border:0;padding:6px 0;text-align:right;overflow-wrap:anywhere}
+  .tablewrap td::before{content:attr(data-l);color:var(--muted);font-size:.82rem;text-align:left}
+  .tablewrap td:empty{display:none}
+  .tablewrap td[data-l=""]{justify-content:flex-end}
+  .tablewrap td select{width:auto}
+  input[type=file]{width:100%;max-width:100%;font:inherit;font-size:.85rem}
+  input[type=file]::file-selector-button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;margin-right:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+  label.chk{min-height:44px}label.chk input{width:22px;height:22px}
+}
 </style>
 </head><body>
 <a href="#view" class="skip-link" data-act="skip">Skip to main content</a>
 <header class="top"><div class="wrap"><a class="brand" href="#home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 6h24c8.3 0 15 6.7 15 15v12c0 8.3-6.7 15-15 15H30L17 60V48C10.5 46.5 5 40.5 5 33V21C5 12.7 11.7 6 20 6z" fill="var(--accent)"/><g fill="none" stroke-width="5" stroke-linecap="round"><path d="M17 23v8" stroke="var(--accent-ink)"/><path d="M25 18v18" stroke="var(--accent-ink)"/><path d="M33 12v30" stroke="var(--ember)"/><path d="M41 21v12" stroke="var(--accent-ink)"/><path d="M49 24v6" stroke="var(--accent-ink)"/></g></svg><span>কথক</span></a><nav id="nav" aria-label="Main"></nav><div class="acct" id="acct"></div></div></header>
 <main class="wrap" id="view" tabindex="-1"><noscript><p class="empty" style="margin-top:40px">Kothok needs JavaScript to run. Please turn it on and reload.</p></noscript></main>
 <footer class="site" id="foot"></footer>
+<nav id="tabbar" class="tabbar"></nav>
 <div id="player" class="player" hidden></div><div id="modal"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
