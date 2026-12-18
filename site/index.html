@@ -3,16 +3,16 @@
 <title>Kothok Audiobooks</title>
 <meta name="description" content="Kothok: audiobooks in Bangla and English. Listen free to chapter 1 of every title.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Kothok"><meta property="og:title" content="Kothok Audiobooks"><meta property="og:description" content="Famous books read aloud in Bangla and English. Chapter 1 of every title is free."><meta property="og:image" content="https://kothok.pages.dev/icon-512.png"><meta name="twitter:card" content="summary">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0F2A24"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#FFFAF2"><link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&family=Bricolage+Grotesque:wght@600;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: sticky top bar, content column up to 1120px, fixed player bar at the bottom. Bangla and Latin share Hind Siliguri. */
 :root{
-  --bg:#F2F5F3; --surface:#FFFFFF; --surface2:#E8EEEB; --ink:#10201E; --muted:#4C5E5A; --line:#D3DCD8;
+  --bg:#FFFAF2; --surface:#FFFFFF; --surface2:#F3EDE2; --ink:#10201E; --muted:#51625E; --line:#EADFCB;
   --accent:#0A7A5A; --accent-ink:#FFFFFF; --ember:#D24A1A; --ember-ink:#FFFFFF;
   --ok:#0A7A5A; --warn:#9A5B00; --danger:#B42318; --shadow:0 1px 2px rgba(16,32,30,.08),0 8px 24px rgba(16,32,30,.06);
-  --hero:#0F2A24; --hero-ink:#EAF3EF; --hero-mut:#B6CCC4;
+  --hero:#D6F0E3; --hero-ink:#10201E; --hero-mut:#35544B;
   --display:"Bricolage Grotesque","Hind Siliguri",system-ui,sans-serif; --body:"Hind Siliguri",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -449,6 +449,50 @@ button:active,.btn:active,.tabbar a:active,.card.book:active{transform:scale(.97
   input[type=file]::file-selector-button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;margin-right:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
   label.chk{min-height:44px}label.chk input{width:22px;height:22px}
 }
+/* ---- Light, colourful theme ---- */
+:root{--sun:#FFD36B;--rose:#FFB9A3;--mint:#BDE8D3;--sky:#BFE0F5;--r:18px;--lift:0 2px 4px rgba(120,80,20,.06),0 14px 30px rgba(120,80,20,.10)}
+body{background:var(--bg)}
+.top{background:rgba(255,250,242,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+html[data-bg="hero"] .hero::before,html[data-bg="hero"] .pagehead::before{background:radial-gradient(420px 300px at 88% 10%,rgba(255,211,107,.75),transparent 70%),radial-gradient(360px 280px at 4% 100%,rgba(255,185,163,.55),transparent 70%),radial-gradient(300px 240px at 55% 120%,rgba(191,224,245,.8),transparent 70%),var(--hero)}
+html[data-bg="hero"] .pagehead::before{background:radial-gradient(360px 220px at 92% 0,rgba(255,211,107,.7),transparent 70%),radial-gradient(300px 200px at 0 100%,rgba(255,185,163,.45),transparent 70%),var(--hero)}
+html[data-bg="hero"] .hero .btn:not(.play),html[data-bg="hero"] .hero button.ghost{background:rgba(255,255,255,.7);color:var(--ink);border-color:rgba(16,32,30,.25)}
+html[data-bg="hero"] .hero button.primary{background:var(--accent);color:#fff}
+html[data-bg="hero"] .pagehead .chips button{background:rgba(255,255,255,.75);color:var(--ink);border-color:rgba(16,32,30,.2)}
+html[data-bg="hero"] .pagehead .chips button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+html[data-bg="hero"] .pagehead input[type=search]{background:#fff;color:var(--ink);border-color:rgba(16,32,30,.2)}
+html[data-bg="hero"] .pagehead input::placeholder{color:#5D6F6A}
+button.play,.btn.play{background:linear-gradient(180deg,#F26A2E,#DE4E17);box-shadow:0 6px 16px rgba(222,78,23,.32)}
+.stack .cover{box-shadow:0 18px 34px rgba(70,40,10,.28)}
+.cover{border-radius:14px}
+.card,.plan,.step{border:0;border-radius:var(--r);box-shadow:var(--lift)}
+.card.book{padding:12px;transition:transform .18s ease,box-shadow .18s ease}
+.card.book:hover{border:0;transform:translateY(-3px)}
+.card.book .cover{box-shadow:0 10px 22px rgba(70,40,10,.22)}
+.plan.best{border:2px solid var(--accent);background:linear-gradient(180deg,#EAF8F1,#fff 60%)}
+.step:nth-child(1){background:#E3F5EC}.step:nth-child(2){background:#FFF1CC}.step:nth-child(3){background:#FFE3DA}
+.step:nth-child(2) b{background:#B87800}.step:nth-child(3) b{background:#C8431A}
+.step b{width:38px;height:38px;font-size:1.05rem}
+.ctaband{background:linear-gradient(120deg,#0A7A5A,#14A87E 60%,#6CC9A0);color:#fff;border-radius:24px;box-shadow:var(--lift)}
+.ctaband h2{color:#fff}.ctaband p{color:#E6F7EF}
+.ctaband button.primary{background:#fff;color:#0A5A43}
+footer.site{background:#EAF5EE;color:#41584F;margin-top:56px;border-top:1px solid #D2E8DC;--accent:#0A7A5A;--accent-ink:#fff;--ember:#D24A1A}
+footer.site a,footer.site button,.ftbrand .brand{color:#10201E}
+.ftgrid h4{color:#0A5A43}
+.tabbar{background:rgba(255,255,255,.96);backdrop-filter:blur(10px)}
+.chips button,.tabs button{border-radius:99px}
+.shelfhead h2,.block>h2{font-size:1.5rem}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hero:#0F2A24;--hero-ink:#EAF3EF;--hero-mut:#B6CCC4;--surface2:#1B2D2C;--line:#27393A;--lift:0 8px 24px rgba(0,0,0,.35)}
+  .top{background:rgba(12,21,20,.92)}
+  html[data-bg="hero"] .hero::before,html[data-bg="hero"] .pagehead::before{background:radial-gradient(420px 300px at 88% 10%,rgba(63,199,155,.25),transparent 70%),var(--hero)}
+  html[data-bg="hero"] .hero .btn:not(.play),html[data-bg="hero"] .hero button.ghost,html[data-bg="hero"] .pagehead .chips button{background:transparent;color:var(--hero-ink);border-color:rgba(255,255,255,.35)}
+  html[data-bg="hero"] .hero button.primary{background:#CDEBDD;color:#0F2A24}
+  html[data-bg="hero"] .pagehead .chips button[aria-pressed="true"]{background:var(--hero-ink);color:#0F2A24}
+  html[data-bg="hero"] .pagehead input[type=search]{background:rgba(255,255,255,.08);color:var(--hero-ink)}
+  .step:nth-child(n){background:var(--surface)}.plan.best{background:var(--surface)}
+  .ctaband{background:linear-gradient(120deg,#0F2A24,#14463A)}.ctaband button.primary{background:#CDEBDD;color:#0F2A24}
+  footer.site{background:#0F2A24;color:#B6CCC4;border-color:#0F2A24;--accent:#3FC79B;--accent-ink:#06221A;--ember:#FF7A4A}
+  footer.site a,footer.site button,.ftbrand .brand{color:#EAF3EF}.ftgrid h4{color:#9FC4B8}
+  .tabbar{background:rgba(20,33,32,.96)}}
 </style>
 </head><body>
 <a href="#view" class="skip-link" data-act="skip">Skip to main content</a>
