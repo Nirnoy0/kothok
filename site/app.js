@@ -99,7 +99,7 @@ function renderNav(){
     tb.innerHTML=[["home","home","Home"],["library","books","Library"],["plans","tag","Plans"],["account","user","Account"],...(isAdmin()?[["admin","gear","Admin"]]:[])].map(t=>`<a href="#${t[0]}"${on(t[0])}>${I(t[1],24)}<span>${L(t[2])}</span></a>`).join("")}
   document.body.classList.toggle("signed",!!S.user);
   const lang=`<button class="sm ghost lang" data-act="langtog" lang="${bn()?"en":"bn"}" aria-label="${L("Switch language")}">${bn()?"English":"বাংলা"}</button>`;
-  $("#acct").innerHTML=lang+(S.user?`<a class="uic" href="#account" title="${esc(S.profile?.handle||S.user.email)}" aria-label="${L("Your account")}">${ICON_USER}</a><button class="sm ghost lo" data-act="logout">${L("Log out")}</button>`:`<button class="uic login" data-act="login">${ICON_USER}<span class="uic-label">${L("Log in")}</span></button>`);
+  $("#acct").innerHTML=lang+(S.user?`<details class="acctmenu"><summary class="uic" title="${esc(S.profile?.handle||S.user.email)}" aria-label="${L("Your account")}">${ICON_USER}</summary><div class="menu"><a href="#account">${L("Your account")}</a>${isAdmin()?`<a href="#admin">${L("Admin")}</a>`:""}<button data-act="logout">${L("Log out")}</button></div></details>`:`<button class="uic login" data-act="login">${ICON_USER}<span class="uic-label">${L("Log in")}</span></button>`);
   const sk=document.querySelector(".skip-link");if(sk)sk.textContent=L("Skip to main content");
   renderFooter();
 }
