@@ -99,7 +99,7 @@ function renderNav(){
     tb.innerHTML=[["home","home","Home"],["library","books","Library"],["plans","tag","Plans"],["account","user","Account"],...(isAdmin()?[["admin","gear","Admin"]]:[])].map(t=>`<a href="#${t[0]}"${on(t[0])}>${I(t[1],24)}<span>${L(t[2])}</span></a>`).join("")}
   document.body.classList.toggle("signed",!!S.user);
   const lang=`<button class="sm ghost lang" data-act="langtog" lang="${bn()?"en":"bn"}" aria-label="${L("Switch language")}">${bn()?"English":"বাংলা"}</button>`;
-  $("#acct").innerHTML=lang+(S.user?`<a class="uic" href="#account" title="${esc(S.profile?.handle||S.user.email)}" aria-label="${L("Your account")}">${ICON_USER}</a><button class="sm ghost lo" data-act="logout">${L("Log out")}</button>`:`<button class="uic login" data-act="login">${ICON_USER}<span class="uic-label">${L("Log in")}</span></button>`);
+  $("#acct").innerHTML=lang+(S.user?`<div class="pm"><button class="uic" data-act="pmenu" aria-haspopup="menu" aria-expanded="false" title="${esc(S.profile?.handle||S.user.email)}" aria-label="${L("Your account")}">${ICON_USER}</button><div class="pmenu" role="menu" hidden><div class="pmh"><b>${esc(S.profile?.handle||"")}</b><span>${esc(S.user.email||"")}</span></div><a href="#account" role="menuitem">${L("Your account")}</a><button data-act="logout" role="menuitem">${L("Log out")}</button></div></div>`:`<button class="uic login" data-act="login">${ICON_USER}<span class="uic-label">${L("Log in")}</span></button>`);
   const sk=document.querySelector(".skip-link");if(sk)sk.textContent=L("Skip to main content");
   renderFooter();
 }
@@ -622,6 +622,7 @@ document.addEventListener("click",async e=>{
   if(a==="mbg"){if(e.target===t)closeModal();return}
   try{
   if(playerAct(a,t))return;
+  if(a==="pmenu"){const m=t.parentNode.querySelector(".pmenu");m.hidden=!m.hidden;t.setAttribute("aria-expanded",String(!m.hidden));return}
   if(a==="langtog"){S.lang=bn()?"en":"bn";LS.set("kothok.lang",S.lang);const pe=$("#player");if(pe)delete pe.dataset.built;P.qHtml="";P.raKey="";P.covBook=null;syncPlayer();route();return}
   if(a==="skip"){e.preventDefault();const v=$("#view");v.focus();v.scrollIntoView();return}
   if(a==="retry"){S.loadErr=false;S.ready=false;route();try{await loadPublic()}catch(err){console.error(err);S.loadErr=true}S.ready=true;route();return}
@@ -731,3 +732,6 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="newpwForm")return
   await Promise.all([loadPublic().catch(e=>{console.error(e);S.loadErr=true}),loadUser().catch(e=>console.error(e))]);
   S.ready=true;renderNav();await route();
 })();
+
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-act=pmenu]"))return;document.querySelectorAll(".pmenu:not([hidden])").forEach(m=>{m.hidden=true;const b=m.parentNode.querySelector("[data-act=pmenu]");if(b)b.setAttribute("aria-expanded","false")})});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".pmenu:not([hidden])").forEach(m=>m.hidden=true)});
