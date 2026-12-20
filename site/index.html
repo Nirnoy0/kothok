@@ -3,7 +3,7 @@
 <title>Kothok Audiobooks</title>
 <meta name="description" content="Kothok: audiobooks in Bangla and English. Listen free to chapter 1 of every title.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="Kothok"><meta property="og:title" content="Kothok Audiobooks"><meta property="og:description" content="Famous books read aloud in Bangla and English. Chapter 1 of every title is free."><meta property="og:image" content="https://kothok.pages.dev/icon-512.png"><meta name="twitter:card" content="summary">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#FFFAF2"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#FFFAF2"><link rel="manifest" href="manifest.webmanifest"><script>(function(){try{var t=localStorage.getItem("kothok.theme");if(t==="dark"||t==="light"){document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="dark"?"#0C1514":"#FFFAF2"}}catch(e){}})()</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:wght@700&family=Bricolage+Grotesque:wght@600;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap">
 <style>
@@ -489,18 +489,43 @@ footer.site a,footer.site button,.ftbrand .brand{color:#10201E}
 .tabbar{background:rgba(255,255,255,.96);backdrop-filter:blur(10px)}
 .chips button,.tabs button{border-radius:99px}
 .shelfhead h2,.block>h2{font-size:1.5rem}
-@media not all{:root[data-theme="dark"]{--hero:#0F2A24;--hero-ink:#EAF3EF;--hero-mut:#B6CCC4;--surface2:#1B2D2C;--line:#27393A;--lift:0 8px 24px rgba(0,0,0,.35)}
-  .top{background:rgba(12,21,20,.92)}
-  html[data-bg="hero"] .hero::before,html[data-bg="hero"] .pagehead::before{background:radial-gradient(420px 300px at 88% 10%,rgba(63,199,155,.25),transparent 70%),var(--hero)}
-  html[data-bg="hero"] .hero .btn:not(.play),html[data-bg="hero"] .hero button.ghost,html[data-bg="hero"] .pagehead .chips button{background:transparent;color:var(--hero-ink);border-color:rgba(255,255,255,.35)}
-  html[data-bg="hero"] .hero button.primary{background:#CDEBDD;color:#0F2A24}
-  html[data-bg="hero"] .pagehead .chips button[aria-pressed="true"]{background:var(--hero-ink);color:#0F2A24}
-  html[data-bg="hero"] .pagehead input[type=search]{background:rgba(255,255,255,.08);color:var(--hero-ink)}
-  .step:nth-child(n){background:var(--surface)}.plan.best{background:var(--surface)}
-  .ctaband{background:linear-gradient(120deg,#0F2A24,#14463A)}.ctaband button.primary{background:#CDEBDD;color:#0F2A24}
-  footer.site{background:#0F2A24;color:#B6CCC4;border-color:#0F2A24;--accent:#3FC79B;--accent-ink:#06221A;--ember:#FF7A4A}
-  footer.site a,footer.site button,.ftbrand .brand{color:#EAF3EF}.ftgrid h4{color:#9FC4B8}
-  .tabbar{background:rgba(20,33,32,.96)}}
+:root[data-theme="dark"]{
+  --bg:#0C1514;--surface:#142120;--surface2:#1B2D2C;--ink:#E7F0ED;--muted:#9DB0AB;--line:#27393A;
+  --accent:#3FC79B;--accent-ink:#06221A;--ember:#FF7A4A;--ember-ink:#2A0E03;
+  --ok:#3FC79B;--warn:#F0B14D;--danger:#FF8A7A;
+  --hero:#102522;--hero-ink:#E7F0ED;--hero-mut:#9DB0AB;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+  --lift:0 2px 6px rgba(0,0,0,.35),0 14px 32px rgba(0,0,0,.4);
+  color-scheme:dark
+}
+:root[data-theme="dark"] body{background:radial-gradient(700px 520px at 0 30%,rgba(63,199,155,.12),transparent 70%),radial-gradient(700px 520px at 100% 60%,rgba(240,177,77,.09),transparent 70%),radial-gradient(500px 400px at 100% 5%,rgba(255,122,74,.10),transparent 70%),var(--bg);background-attachment:fixed}
+:root[data-theme="dark"] .top{background:rgba(12,21,20,.92);border-bottom-color:var(--line)}
+:root[data-theme="dark"] nav a[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+:root[data-theme="dark"][data-bg="hero"] .hero::before{background:radial-gradient(460px 320px at 88% 10%,rgba(240,177,77,.18),transparent 70%),radial-gradient(380px 280px at 6% 100%,rgba(255,122,74,.16),transparent 70%),radial-gradient(360px 260px at 55% 115%,rgba(63,199,155,.22),transparent 70%),var(--hero)}
+:root[data-theme="dark"][data-bg="hero"] .pagehead::before{background:radial-gradient(380px 240px at 92% 0,rgba(240,177,77,.16),transparent 70%),radial-gradient(320px 210px at 0 100%,rgba(255,122,74,.14),transparent 70%),var(--hero)}
+:root[data-theme="dark"][data-bg="hero"] .hero .btn:not(.play),:root[data-theme="dark"][data-bg="hero"] .hero button.ghost,:root[data-theme="dark"][data-bg="hero"] .pagehead .chips button{background:rgba(20,33,32,.75);color:var(--ink);border-color:rgba(157,176,171,.35)}
+:root[data-theme="dark"][data-bg="hero"] .hero button.primary{background:var(--accent);color:var(--accent-ink)}
+:root[data-theme="dark"][data-bg="hero"] .pagehead .chips button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+:root[data-theme="dark"][data-bg="hero"] .pagehead input[type=search]{background:var(--surface);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"][data-bg="hero"] .pagehead input::placeholder{color:var(--muted)}
+:root[data-theme="dark"] button.play,:root[data-theme="dark"] .btn.play{background:linear-gradient(180deg,#FF8A5C,#E65A28);color:#2A0E03;box-shadow:0 6px 16px rgba(255,122,74,.25)}
+:root[data-theme="dark"] .card,:root[data-theme="dark"] .plan,:root[data-theme="dark"] .step{border:1px solid var(--line)}
+:root[data-theme="dark"] .card.book:hover{border-color:var(--accent)}
+:root[data-theme="dark"] .step:nth-child(1){background:#132B25}
+:root[data-theme="dark"] .step:nth-child(2){background:#2A2213}
+:root[data-theme="dark"] .step:nth-child(3){background:#2D1B17}
+:root[data-theme="dark"] .step:nth-child(1) b{background:#3FC79B;color:#06221A}
+:root[data-theme="dark"] .step:nth-child(2) b{background:#F0B14D;color:#261A04}
+:root[data-theme="dark"] .step:nth-child(3) b{background:#FF7A4A;color:#2A0E03}
+:root[data-theme="dark"] .plan.best{border:2px solid var(--accent);background:linear-gradient(180deg,#162D28,var(--surface) 60%)}
+:root[data-theme="dark"] .ctaband{background:linear-gradient(120deg,#10332A,#155243 60%,#1B6B57);color:#E7F0ED}
+:root[data-theme="dark"] .ctaband h2{color:#E7F0ED}
+:root[data-theme="dark"] .ctaband p{color:#CDEBDD}
+:root[data-theme="dark"] .ctaband button.primary{background:#3FC79B;color:#06221A}
+:root[data-theme="dark"] footer.site{background:#0F1E1C;color:#9DB0AB;border-top-color:#203431;--accent:#3FC79B;--accent-ink:#06221A;--ember:#FF7A4A}
+:root[data-theme="dark"] footer.site a,:root[data-theme="dark"] footer.site button,:root[data-theme="dark"] .ftbrand .brand{color:#E7F0ED}
+:root[data-theme="dark"] .ftgrid h4{color:#72DFB8}
+:root[data-theme="dark"] .tabbar{background:rgba(16,28,27,.96);border-top-color:var(--line)}
 /* ---- Always light; wider page; centred nav; profile menu ---- */
 :root{color-scheme:light}
 .wrap{max-width:1280px}
@@ -524,6 +549,10 @@ nav a[aria-current="page"]{background:var(--accent);color:#fff}
 .card.book h3{font-size:.95rem;line-height:1.3}
 .card.book .cover .t{font-size:.85rem}
 @media (max-width:720px){.top .wrap{display:flex}.top .wrap>nav{display:none}.pm{display:none}}
+.acct .themetog{width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);color:var(--ink);border:1px solid var(--line);flex:none}
+.acct .themetog:hover{border-color:var(--accent);color:var(--accent)}
+.acct .themetog svg{width:16px;height:16px}
+@media (max-width:640px),(pointer:coarse){.acct .themetog{width:36px;height:36px;min-height:36px}}
 </style>
 </head><body>
 <a href="#view" class="skip-link" data-act="skip">Skip to main content</a>
