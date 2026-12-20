@@ -6,10 +6,15 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const S={m1:"payment",m2:"en",mbook:null,payNote:"",user:null,profile:null,sub:null,books:[],chs:[],plans:[],texts:{},qr:"",tab:"overview",ready:false};
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 S.lang=LS.get("kothok.lang")==="bn"?"bn":"en";
+S.theme=LS.get("kothok.theme")==="dark"?"dark":"light";
+const ICON_MOON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+const ICON_SUN=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`;
+function applyTheme(t){S.theme=t==="dark"?"dark":"light";document.documentElement.dataset.theme=S.theme;const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=S.theme==="dark"?"#0C1514":"#FFFAF2"}
+applyTheme(S.theme);
 /* ---------- language (English and বাংলা) ---------- */
 /* Keys are the English text. L("text") gives the Bangla when the language is bn. Admin screens, Terms and Privacy stay English. */
 const BN={
-"Library":"লাইব্রেরি","Plans":"প্ল্যান","Admin":"অ্যাডমিন","Log in":"লগ ইন","Log out":"লগ আউট","Sign up":"সাইন আপ","Sign up free":"বিনামূল্যে যোগ দিন","Your account":"আপনার অ্যাকাউন্ট","Account":"অ্যাকাউন্ট","Switch language":"ভাষা বদলান","Skip to main content":"মূল অংশে যান","Explore":"দেখুন","Privacy and terms":"গোপনীয়তা ও শর্তাবলি","Privacy notice (PDPA 2026)":"গোপনীয়তা নোটিশ (PDPA 2026)","Terms and payments":"শর্তাবলি ও পেমেন্ট","Stories in Bangla & English, made for listening.":"বাংলা ও ইংরেজি গল্প, শোনার জন্য।","Some chapters are read aloud by synthetic (AI) voices.":"কিছু অধ্যায় কৃত্রিম (এআই) কণ্ঠে পড়া হয়।","Loading…":"লোড হচ্ছে…",
+"Library":"লাইব্রেরি","Plans":"প্ল্যান","Admin":"অ্যাডমিন","Log in":"লগ ইন","Log out":"লগ আউট","Sign up":"সাইন আপ","Sign up free":"বিনামূল্যে যোগ দিন","Your account":"আপনার অ্যাকাউন্ট","Account":"অ্যাকাউন্ট","Switch language":"ভাষা বদলান","Switch to dark mode":"ডার্ক মোড চালু করুন","Switch to light mode":"লাইট মোড চালু করুন","Skip to main content":"মূল অংশে যান","Explore":"দেখুন","Privacy and terms":"গোপনীয়তা ও শর্তাবলি","Privacy notice (PDPA 2026)":"গোপনীয়তা নোটিশ (PDPA 2026)","Terms and payments":"শর্তাবলি ও পেমেন্ট","Stories in Bangla & English, made for listening.":"বাংলা ও ইংরেজি গল্প, শোনার জন্য।","Some chapters are read aloud by synthetic (AI) voices.":"কিছু অধ্যায় কৃত্রিম (এআই) কণ্ঠে পড়া হয়।","Loading…":"লোড হচ্ছে…",
 "Stories to listen to, in English and বাংলা":"গল্প শুনুন, বাংলায় আর ইংরেজিতে",
 "Famous books read aloud. Listen free to chapter 1 of every title, or subscribe for a set number of days and hear everything.":"বিখ্যাত বই, পড়ে শোনানো। প্রতিটি বইয়ের প্রথম অধ্যায় বিনামূল্যে শুনুন, অথবা নির্দিষ্ট কয়েক দিনের জন্য সাবস্ক্রাইব করে পুরো বই শুনুন।",
 "Browse the library":"লাইব্রেরি দেখুন","See plans":"প্ল্যান দেখুন","Start here":"শুরু করুন","See all":"সব দেখুন","Continue listening":"শোনা চালিয়ে যান","Continue":"চালিয়ে যান",
@@ -99,7 +104,9 @@ function renderNav(){
     tb.innerHTML=[["home","home","Home"],["library","books","Library"],["plans","tag","Plans"],["account","user","Account"],...(isAdmin()?[["admin","gear","Admin"]]:[])].map(t=>`<a href="#${t[0]}"${on(t[0])}>${I(t[1],24)}<span>${L(t[2])}</span></a>`).join("")}
   document.body.classList.toggle("signed",!!S.user);
   const lang=`<button class="sm ghost lang" data-act="langtog" lang="${bn()?"en":"bn"}" aria-label="${L("Switch language")}">${bn()?"English":"বাংলা"}</button>`;
-  $("#acct").innerHTML=lang+(S.user?`<div class="pm"><button class="uic" data-act="pmenu" aria-haspopup="menu" aria-expanded="false" title="${esc(S.profile?.handle||S.user.email)}" aria-label="${L("Your account")}">${ICON_USER}</button><div class="pmenu" role="menu" hidden><div class="pmh"><b>${esc(S.profile?.handle||"")}</b><span>${esc(S.user.email||"")}</span></div><a href="#account" role="menuitem">${L("Your account")}</a><button data-act="logout" role="menuitem">${L("Log out")}</button></div></div>`:`<button class="uic login" data-act="login">${ICON_USER}<span class="uic-label">${L("Log in")}</span></button>`);
+  const isDark=S.theme==="dark",thLbl=L(isDark?"Switch to light mode":"Switch to dark mode");
+  const themeBtn=`<button class="themetog" data-act="themetog" type="button" aria-label="${thLbl}" aria-pressed="${isDark}" title="${thLbl}">${isDark?ICON_SUN:ICON_MOON}</button>`;
+  $("#acct").innerHTML=lang+(S.user?`<div class="pm"><button class="uic" data-act="pmenu" aria-haspopup="menu" aria-expanded="false" title="${esc(S.profile?.handle||S.user.email)}" aria-label="${L("Your account")}">${ICON_USER}</button><div class="pmenu" role="menu" hidden><div class="pmh"><b>${esc(S.profile?.handle||"")}</b><span>${esc(S.user.email||"")}</span></div><a href="#account" role="menuitem">${L("Your account")}</a><button data-act="logout" role="menuitem">${L("Log out")}</button></div></div>`:`<button class="uic login" data-act="login">${ICON_USER}<span class="uic-label">${L("Log in")}</span></button>`)+themeBtn;
   const sk=document.querySelector(".skip-link");if(sk)sk.textContent=L("Skip to main content");
   renderFooter();
 }
@@ -624,6 +631,7 @@ document.addEventListener("click",async e=>{
   if(playerAct(a,t))return;
   if(a==="pmenu"){const m=t.parentNode.querySelector(".pmenu");m.hidden=!m.hidden;t.setAttribute("aria-expanded",String(!m.hidden));return}
   if(a==="langtog"){S.lang=bn()?"en":"bn";LS.set("kothok.lang",S.lang);const pe=$("#player");if(pe)delete pe.dataset.built;P.qHtml="";P.raKey="";P.covBook=null;syncPlayer();route();return}
+  if(a==="themetog"){applyTheme(S.theme==="dark"?"light":"dark");LS.set("kothok.theme",S.theme);renderNav();return}
   if(a==="skip"){e.preventDefault();const v=$("#view");v.focus();v.scrollIntoView();return}
   if(a==="retry"){S.loadErr=false;S.ready=false;route();try{await loadPublic()}catch(err){console.error(err);S.loadErr=true}S.ready=true;route();return}
   if(a==="pwtog"){const inp=document.getElementById(t.dataset.for);if(inp){const show=inp.type==="password";inp.type=show?"text":"password";t.setAttribute("aria-pressed",String(show));t.setAttribute("aria-label",L(show?"Hide password":"Show password"))}return}
