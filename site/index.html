@@ -581,6 +581,17 @@ html[data-bg="hero"] .hero{padding-block:56px 104px}
 .bookrow2 .bookrow{flex:1;display:flex;justify-content:space-between;align-items:center;text-align:left}
 .bookrow2 .ord{display:flex;flex-direction:column;gap:4px;justify-content:center}
 .bookrow2 .mini{min-height:0;padding:2px 8px;font-size:.7rem;line-height:1.3}
+
+/* single-audiobook player: cover, title, writer, time, skip, play, speed; all centred */
+.ps-side,.js-sleepb,.psheet [data-act="prev"],.psheet [data-act="next"],.pmini [data-act="prev"],.pmini [data-act="next"],.pmini .pm-right [data-act="pexpand"],.pm-mob [data-act="next"],.ps-meta .js-sub,.psheet .pmode{display:none!important}
+.ps-body{display:flex;flex-direction:column;align-items:center;padding:12px 20px calc(24px + env(safe-area-inset-bottom,0px))}
+.ps-main{margin-block:auto}
+.ps-main{width:min(100%,420px);align-items:center;text-align:center}
+.ps-meta{align-items:center;text-align:center}
+.ps-main .pseekrow{width:100%}
+.ps-main .pbtns.big{justify-content:center;width:100%}
+.pbig{width:min(70%,300px,calc(40vh * .75))}
+@media (max-height:640px){.pbig{width:min(60%,calc(30vh * .75))}.ps-main{gap:10px}}
 </style>
 </head><body>
 <a href="#view" class="skip-link" data-act="skip">Skip to main content</a>
