@@ -138,7 +138,7 @@ footer.site button{background:none;border:0;padding-inline:0;min-height:0;font-w
 .ftgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px}
 .ftgrid h4{margin:0 0 10px;font:600 .72rem/1 var(--body);letter-spacing:.14em;text-transform:uppercase;color:#7FA79A}
 .ftgrid .col{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
-.ftbrand .brand{color:#fff}.ftbrand p{margin-top:10px;max-width:30ch}
+.ftbrand .brand{color:#10201E}.ftbrand p{margin-top:10px;max-width:30ch}
 .ftbase{margin-top:36px;padding-top:18px;border-top:1px solid rgba(255,255,255,.14);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:.8rem}
 @media (max-width:760px){.ftgrid{grid-template-columns:1fr 1fr}.ftbrand{grid-column:1/-1}}
 .cover::before{content:"";position:absolute;inset:0 auto 0 0;width:7%;background:linear-gradient(90deg,rgba(0,0,0,.3),rgba(255,255,255,.07));pointer-events:none}
@@ -553,6 +553,12 @@ nav a[aria-current="page"]{background:var(--accent);color:#fff}
 .acct .themetog:hover{border-color:var(--accent);color:var(--accent)}
 .acct .themetog svg{width:16px;height:16px}
 @media (max-width:640px),(pointer:coarse){.acct .themetog{width:36px;height:36px;min-height:36px}}
+
+/* polish: footer logo + tab bar active state in both themes */
+.ftbrand .brand,.ftbrand .brand span{color:#10201E}
+:root[data-theme="dark"] .ftbrand .brand,:root[data-theme="dark"] .ftbrand .brand span{color:#E7F0ED}
+.tabbar a[aria-current="page"],:root[data-theme="dark"] .tabbar a[aria-current="page"]{background:none;color:var(--ink)}
+:root[data-theme="dark"] .tabbar a[aria-current="page"] svg{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
 </style>
 </head><body>
 <a href="#view" class="skip-link" data-act="skip">Skip to main content</a>
