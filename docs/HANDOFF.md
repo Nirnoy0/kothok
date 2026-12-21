@@ -1,7 +1,13 @@
 # Kothok (কথক) — AI handoff / context memory
 
-**Version: v5 — 2026-12-21**
+**Version: v6 — 2026-12-21**
 (A new version of this file is created, with an incremented version number and the date, every time the site is pushed, updated, or customized. If you are an AI continuing this project, check whether a newer-numbered version exists before relying on this one.)
+
+### Changes since v5 (commits `93fd0bd`, `cebcad3`; no database schema changes)
+- Header: language, log in and theme are three matching round icon buttons; nav is smaller; logo always goes home. Hero has only Browse the library and Sign up free. Home shows all visible books. Book cards show cover, title, writer and a play button only. Footer keeps only "Privacy Notice". Library has only a search box and one grid (no English/Bangla shelves). Plans page shows a subscription card (plan, Subscribed/Expired, days left) when logged in with a plan.
+- **One audiobook per book.** Admin > MGT > Catalog is one list ordered by `books.sort` (up/down arrows set the order on Home and Library). Add New Book asks only for title, writer, year and cover. Book page in admin has title, writer, year, cover (green tick if set), one Audiobook upload (green tick if set), and Visibility. Language is guessed from the title script (Bangla letters means `bn`).
+- Audio is `books.full_audio_path`, members only (free trial or paid plan). Uploading an audiobook to a book that still has old chapters deletes those chapters (and their audio files). Old chapter-only books (Frankenstein, Jekyll, Black Beauty) keep playing their chapters until an audiobook is uploaded. Deleting a book removes its audio, chapters and cover file from storage.
+- Free-tier storage limit is 50 MB per file, so very long books may need a lower bitrate.
 
 ### Changes since v4
 Pushed to `origin main` (no database changes):
