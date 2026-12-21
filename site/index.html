@@ -559,6 +559,21 @@ nav a[aria-current="page"]{background:var(--accent);color:#fff}
 :root[data-theme="dark"] .ftbrand .brand,:root[data-theme="dark"] .ftbrand .brand span{color:#E7F0ED}
 .tabbar a[aria-current="page"],:root[data-theme="dark"] .tabbar a[aria-current="page"]{background:none;color:var(--ink)}
 :root[data-theme="dark"] .tabbar a[aria-current="page"] svg{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
+
+/* round 3: unified header icons, smaller nav, roomier hero, simple cards, plan status */
+nav a{font-size:.85rem;padding:4px 12px}
+.acct{gap:8px}
+.acct .themetog,.acct .uic{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);color:var(--ink);border:1px solid var(--line);flex:none}
+.acct .themetog:hover,.acct .uic:hover{border-color:var(--accent);color:var(--accent)}
+.acct .themetog svg,.acct .uic svg{width:18px;height:18px}
+html[data-bg="hero"] .hero{padding-block:56px 104px}
+.cardfoot{justify-content:flex-end}
+.libtools input{max-width:420px}
+.mysub{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:20px;display:grid;gap:12px}
+.mysub h2{font-size:1.4rem;margin:6px 0 2px}.mysub p{color:var(--muted)}
+.mysub.on{border-color:var(--accent)}
+.mysub .bar{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}.mysub .bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+@media (max-width:720px){html[data-bg="hero"] .hero{padding-block:28px 64px}.acct .themetog,.acct .uic{width:40px;height:40px;min-height:40px}.uic.login{display:none}.hero .cta [data-act="login"]{display:none}}
 </style>
 </head><body>
 <a href="#view" class="skip-link" data-act="skip">Skip to main content</a>
