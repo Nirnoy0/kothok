@@ -1,7 +1,12 @@
 # Kothok (কথক) — AI handoff / context memory
 
-**Version: v8 — 2026-12-23**
+**Version: v9 — 2026-12-23**
 (A new version of this file is created, with an incremented version number and the date, every time the site is pushed, updated, or customized. If you are an AI continuing this project, check whether a newer-numbered version exists before relying on this one.)
+
+### Changes since v8 (no database changes)
+- Tapping a book (card or home cover wall) opens the full-page player and starts the audio; cards have no play button. Books with no audio show a message. Guests and non-members are asked to sign up or subscribe.
+- Library has no language chips (search only).
+- Player has slower (−) and faster (+) buttons, 0.5× to 2×; tapping the number returns to 1×.
 
 ### Changes since v7
 - Home hero shows one highlight only: the number of audiobooks (no language or free-trial stats).
