@@ -1,7 +1,17 @@
 # Kothok (কথক) — AI handoff / context memory
 
-**Version: v6 — 2026-12-21**
+**Version: v8 — 2026-12-23**
 (A new version of this file is created, with an incremented version number and the date, every time the site is pushed, updated, or customized. If you are an AI continuing this project, check whether a newer-numbered version exists before relying on this one.)
+
+### Changes since v7
+- Home hero shows one highlight only: the number of audiobooks (no language or free-trial stats).
+- English and Bangla hero blocks take the same height, and the cover wall fits on the first screen (checked from 360x640 up to 1920x960).
+
+### Changes since v6 (branch `ui-review-fixes`, merged to `main`; no database changes)
+- Covers are artwork only (colour + first letter, or the uploaded image). Title (2 lines) and writer (1 line) are clamped under the cover.
+- Book grid uses `auto-fit` with cards capped at 340px. Library has All / English / বাংলা chips again. Book page right column is capped at 640px. "See all" has a 44px hit area.
+- One font (Hind Siliguri) and one type scale for Bangla and English; same box sizes in light and dark.
+- Home hero is centred, with a moving cover wall (pause button, off for reduced motion) and a stats row, after the layout of uxkin.com.
 
 ### Changes since v5 (commits `93fd0bd`, `cebcad3`; no database schema changes)
 - Header: language, log in and theme are three matching round icon buttons; nav is smaller; logo always goes home. Hero has only Browse the library and Sign up free. Home shows all visible books. Book cards show cover, title, writer and a play button only. Footer keeps only "Privacy Notice". Library has only a search box and one grid (no English/Bangla shelves). Plans page shows a subscription card (plan, Subscribed/Expired, days left) when logged in with a plan.
