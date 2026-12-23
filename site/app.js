@@ -55,6 +55,7 @@ const nTitles=n=>bn()?n+"টি বই":n+(n===1?" title":" titles");
 const fmtDur=m=>{m=Math.round(m);if(!m)return"";const h=Math.floor(m/60),r=m%60;return bn()?(h?h+" ঘণ্টা ":"")+(r?r+" মিনিট":""):(h?h+" h ":"")+(r?r+" min":"")};
 Object.assign(BN,{"Type your email first.":"আগে আপনার ইমেইল লিখুন।","We sent a reset link to your email.":"আপনার ইমেইলে রিসেট লিংক পাঠানো হয়েছে।","Sent again. It can take a minute.":"আবার পাঠানো হয়েছে। এক মিনিট লাগতে পারে।","Your account was erased":"আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে","Password changed":"পাসওয়ার্ড বদলানো হয়েছে","Set a new password":"নতুন পাসওয়ার্ড দিন","New password":"নতুন পাসওয়ার্ড","Erase your account?":"অ্যাকাউন্ট মুছবেন?","This deletes your login, profile, plan and payment records. It cannot be undone.":"এতে আপনার লগ ইন, প্রোফাইল, প্ল্যান ও পেমেন্ট রেকর্ড মুছে যাবে। আর ফেরানো যাবে না।","Yes, erase everything":"হ্যাঁ, সব মুছুন","Members only":"শুধু সদস্য","Check your email":"ইমেইল দেখুন"});
 Object.assign(BN,{"audiobooks":"অডিওবুক","Pause the moving covers":"চলন্ত প্রচ্ছদ থামান"});
+Object.assign(BN,{"Slower":"ধীরে","Faster":"দ্রুত","Audio has not been added yet.":"এই বইয়ের অডিও এখনো যোগ করা হয়নি।"});
 const role=()=>S.profile?.role||"none",isAdmin=()=>["admin","super_admin"].includes(role()),isSuper=()=>role()==="super_admin";
 const active=()=>!!S.sub&&new Date(S.sub.expires_at)>new Date()&&!S.profile?.suspended;
 const daysLeft=d=>Math.max(0,Math.ceil((new Date(d)-Date.now())/DAY));
@@ -118,15 +119,14 @@ function renderFooter(){
 }
 /* A page header. An eyebrow is shown only when it is a breadcrumb link. */
 function band(eyebrow,title,sub="",extra=""){return `<div class="pagehead">${/<a /.test(eyebrow)?`<span class="eyebrow">${eyebrow}</span>`:""}<h1>${title}</h1>${sub?`<p class="lead">${sub}</p>`:""}${extra}</div>`}
-function libFilter(){const l=(document.querySelector('[data-act="libf"][aria-pressed="true"]')||{dataset:{l:"all"}}).dataset.l,q=(($("#libq")||{}).value||"").trim().toLowerCase();let any=false;document.querySelectorAll("#view .card.book").forEach(c=>{const m=(l==="all"||c.dataset.lang===l)&&(!q||c.dataset.s.includes(q));c.hidden=!m;if(m)any=true});const e=$("#libempty");if(e)e.hidden=any||!S.books.length}
+function libFilter(){const q=(($("#libq")||{}).value||"").trim().toLowerCase();let any=false;document.querySelectorAll("#view .card.book").forEach(c=>{const m=!q||c.dataset.s.includes(q);c.hidden=!m;if(m)any=true});const e=$("#libempty");if(e)e.hidden=any||!S.books.length}
 function cover(b,cls=""){
   if(b.cover_url)return `<div class="cover img ${cls}" style="background:center/cover url('${esc(b.cover_url)}')"></div>`;
   return `<div class="cover ${cls}" aria-hidden="true" style="background:linear-gradient(150deg,${esc(b.color1||"#14516B")},${esc(b.color2||"#3AA1A0")})"><span class="g">${esc(b.glyph||b.title[0])}</span></div>`;
 }
 const LANGN={en:"English",bn:"বাংলা"};
-function bookCard(b,showLang){
-  const cs=chOf(b.id),c1=cs[0],solo=!!b.full_audio_path,playable=solo||(c1&&canPlay(c1));
-  return `<div class="card book" data-lang="${esc(b.lang)}" data-s="${esc((b.title+" "+(b.en_title||"")+" "+(b.author||"")).toLowerCase())}"><a class="cl" href="#book/${esc(b.id)}">${cover(b)}<div class="bk"><h3 title="${esc(b.title)}">${esc(b.title)}</h3><div class="meta" title="${esc(b.author||"")}">${esc(b.author||"")}</div></div></a><div class="cardfoot">${playable?(solo?`<button class="cplay play" data-act="playfull" data-b="${esc(b.id)}" aria-label="${L("Play")} ${esc(b.title)}">${I("play",18)}</button>`:`<button class="cplay play" data-act="play" data-b="${esc(b.id)}" data-i="${c1.idx}" aria-label="${L("Play chapter 1 of")} ${esc(b.title)}">${I("play",18)}</button>`):""}</div></div>`;
+function bookCard(b){
+  return `<div class="card book" data-s="${esc((b.title+" "+(b.en_title||"")+" "+(b.author||"")).toLowerCase())}"><a class="cl" href="#book/${esc(b.id)}" data-act="listen" data-b="${esc(b.id)}" aria-label="${L("Play")} ${esc(b.title)}">${cover(b)}<div class="bk"><h3 title="${esc(b.title)}">${esc(b.title)}</h3><div class="meta" title="${esc(b.author||"")}">${esc(b.author||"")}</div></div></a></div>`;
 }
 const errorView=()=>`<section class="block"><div class="empty err"><h2>${L("Could not load the library")}</h2><p>${L("Check your connection, then try again.")}</p><div class="row" style="justify-content:center;margin-top:16px"><button class="primary" data-act="retry">${L("Try again")}</button></div></div></section>`;
 /* last book the listener was in, from the saved positions */
@@ -147,17 +147,17 @@ function viewHome(){
   if(S.loadErr)return errorView();
   const pbk=pubBooks();
   /* one half of the wall must be wider than the screen, so short catalogs repeat */
-  const half=pbk.length?Array.from({length:Math.max(14,pbk.length)},(_,i)=>cover(pbk[i%pbk.length])).join(""):"";
+  const half=pbk.length?Array.from({length:Math.max(14,pbk.length)},(_,i)=>`<span class="wi" data-act="listen" data-b="${esc(pbk[i%pbk.length].id)}">${cover(pbk[i%pbk.length])}</span>`).join(""):"";
   return `<section class="hero"><h1>${L("Stories to listen to, in English and বাংলা")}</h1><p class="lead">${L("Famous books read aloud. Start with a free trial, or subscribe for a set number of days and hear everything.")}</p><div class="cta">${S.user?`<a class="btn play" href="#library">${L("Browse the library")}</a><a class="btn" href="#plans">${L("See plans")}</a>`:`<button class="primary" data-act="signup">${L("Sign up free")}</button><a class="btn" href="#library">${L("Browse the library")}</a>`}</div>${half?`<div class="wall"><div class="track" aria-hidden="true"><div>${half}</div><div>${half}</div></div><button type="button" class="wallbtn" data-act="wallpause" aria-pressed="false" aria-label="${L("Pause the moving covers")}" title="${L("Pause the moving covers")}">${I("pause",16)}</button></div>`:""}${pbk.length?`<p class="herocount"><b>${pbk.length}</b> <span>${L("audiobooks")}</span></p>`:""}</section>
   ${resumeCard()?`<section class="block" style="padding-bottom:0">${resumeCard()}</section>`:""}
-  <section class="block"><div class="shelfhead" style="margin-top:0"><h2>${L("Start here")}</h2><a href="#library" class="meta">${L("See all")}</a></div>${pbk.length?`<div class="grid">${pbk.map(b=>bookCard(b,true)).join("")}</div>`:`<div class="empty">${L("No books have been added yet. Come back soon.")}</div>`}</section>
+  <section class="block"><div class="shelfhead" style="margin-top:0"><h2>${L("Start here")}</h2><a href="#library" class="meta">${L("See all")}</a></div>${pbk.length?`<div class="grid">${pbk.map(b=>bookCard(b)).join("")}</div>`:`<div class="empty">${L("No books have been added yet. Come back soon.")}</div>`}</section>
   <section class="block"><h2>${L("How it works")}</h2><div class="steps"><div class="step"><b>1</b><h3>${L("Try it free")}</h3><p>${L("New accounts get a free trial of every audiobook.")}</p></div><div class="step"><b>2</b><h3>${L("Choose a plan")}</h3><p>${L("Pay once for a set number of days. No auto-renewal.")}</p></div><div class="step"><b>3</b><h3>${L("Pay by QR")}</h3><p>${L("Scan the QR, send the transaction ID, and your plan starts when we confirm.")}</p></div></div></section>
   ${S.user?"":`<section class="block"><div class="ctaband"><div><h2>${L("Start with a free chapter")}</h2><p>${L("Pick any title and press play. Make an account when you want to hear the rest.")}</p></div><div class="row"><a class="btn play" href="#library">${L("Browse the library")}</a><button class="primary" data-act="signup">${L("Sign up free")}</button></div></div></section>`}`;
 }
 function viewLibrary(){
   if(S.loadErr)return errorView();
   const pbk=pubBooks();
-  return `${band("",L("Find your next story"),"",`<div class="libtools"><input type="search" id="libq" placeholder="${L("Search title or author")}" aria-label="${L("Search the library")}"><div class="chips" role="group" aria-label="${L("Language")}">${[["all",L("All")],["en","English"],["bn","বাংলা"]].map((c,i)=>`<button type="button" data-act="libf" data-l="${c[0]}" aria-pressed="${!i}">${c[1]}</button>`).join("")}</div></div>`)}<section class="block" style="padding-top:8px">${pbk.length?`<div class="shelf" data-lang="all"><div class="grid">${pbk.map(b=>bookCard(b,false)).join("")}</div></div>`:""}${pbk.length?"":`<div class="empty">${L("No books have been added yet. Come back soon.")}</div>`}<div class="empty" id="libempty" hidden>${L("No books match. Try another word.")}</div></section>`;
+  return `${band("",L("Find your next story"),"",`<div class="libtools"><input type="search" id="libq" placeholder="${L("Search title or author")}" aria-label="${L("Search the library")}"></div>`)}<section class="block" style="padding-top:8px">${pbk.length?`<div class="shelf" data-lang="all"><div class="grid">${pbk.map(b=>bookCard(b)).join("")}</div></div>`:""}${pbk.length?"":`<div class="empty">${L("No books have been added yet. Come back soon.")}</div>`}<div class="empty" id="libempty" hidden>${L("No books match. Try another word.")}</div></section>`;
 }
 function viewBook(id){
   if(S.loadErr)return errorView();
@@ -276,7 +276,7 @@ async function fillAdmin(){
 const JL={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const PS=Object.assign({speed:1,vol:1,skip:15,txt:1,auto:true,tint:true},JL.get("kothok.player",{}));
 const savePS=()=>JL.set("kothok.player",PS);
-const SPEEDS=[.75,1,1.25,1.5,1.75,2];
+const SPEEDS=[.5,.75,1,1.25,1.5,1.75,2];
 const P={book:null,full:false,ci:0,audio:new Audio(),mode:null,tts:false,sents:[],si:0,playing:false,buf:false,open:false,tab:"chapters",sleepAt:0,sleepEnd:false,sleepM:"0",sleepIv:null,path:null,dragging:false,lastSave:0,covBook:null,qHtml:"",raKey:"",hl:null};
 const A=P.audio;A.preload="metadata";A.defaultPlaybackRate=PS.speed;A.playbackRate=PS.speed;A.volume=PS.vol;
 const fmtT=s=>{if(!isFinite(s)||s<0)return"0:00";s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,"0");return h?h+":"+String(m).padStart(2,"0")+":"+x:m+":"+x};
@@ -348,8 +348,20 @@ async function loadFull(bid){
   const sv=JL.get("kothok.pos",{})[bid];
   const r=await sb.storage.from("audio").createSignedUrl(b.full_audio_path,3600);
   if(P.book!==bid||!P.full)return;
-  if(!r.data||!r.data.signedUrl){toast(L("Audio not available."));P.full=false;P.book=null;P.buf=false;syncPlayer();return}
+  if(!r.data||!r.data.signedUrl){toast(L("Audio not available."));dropSheetState();P.open=false;P.full=false;P.book=null;P.buf=false;syncPlayer();return}
   startAudio(r.data.signedUrl,b.full_audio_path,sv&&sv.full&&sv.t>5?sv.t:0);
+}
+/* one tap on a book: full-page player, audio starts */
+function openBook(bid){
+  const b=bookOf(bid);if(!b)return;const solo=!!b.full_audio_path,cs=chOf(bid);
+  if(!solo&&!cs.length){toast(L("Audio has not been added yet."));return}
+  const sv=JL.get("kothok.pos",{})[bid],c=solo?null:(cs.find(x=>sv&&x.idx===sv.ci&&canPlay(x))||cs[0]);
+  const load=()=>solo?loadFull(bid):loadChapter(bid,c.idx);
+  if(!(solo?(active()||isAdmin()):canPlay(c)))return load(); /* asks to log in or subscribe */
+  if(!P.open&&!(history.state&&history.state.sheet))history.pushState({sheet:1},"");
+  P.open=true;
+  if(P.book===bid&&P.mode){if(!P.playing)togglePlay();else syncPlayer();return}
+  return load();
 }
 function chapterEnded(){
   if(P.sleepEnd){clearSleep();pauseAll();toast(L("Sleep timer: stopped at the end of the chapter."));return}
@@ -468,7 +480,7 @@ function buildPlayer(el){
 <div class="pbig js-bigcov"></div>
 <div class="ps-meta"><h2 class="js-title"></h2><p class="js-sub"></p><p class="js-auth"></p><span class="pmode js-mode" hidden>${L("AI voice")}</span></div>
 <div class="pseekrow big"><span class="js-tc">0:00</span><input type="range" class="pr js-seek" min="0" max="1000" value="0" aria-label="${L("Seek")}"><span class="js-td">0:00</span></div>
-<div class="pbtns big"><button class="pb js-skipb" data-act="pback"></button><button class="pb" data-act="prev" aria-label="${L("Previous")}">${I("prev",28)}</button><button class="pplay big js-play" data-act="toggle"></button><button class="pb" data-act="next" aria-label="${L("Next chapter")}">${I("next",28)}</button><button class="pb js-skipf" data-act="pfwd"></button></div><div class="pbtns big"><button class="pchip js-speedb" data-act="pspeed" aria-label="${L("Playback speed")}"></button><button class="pchip js-sleepb" data-act="ptab" data-t="set" aria-label="${L("Sleep timer")}">${I("moon",16)}<span class="js-sleepl">${L("Sleep")}</span></button></div>
+<div class="pbtns big"><button class="pb js-skipb" data-act="pback"></button><button class="pb" data-act="prev" aria-label="${L("Previous")}">${I("prev",28)}</button><button class="pplay big js-play" data-act="toggle"></button><button class="pb" data-act="next" aria-label="${L("Next chapter")}">${I("next",28)}</button><button class="pb js-skipf" data-act="pfwd"></button></div><div class="pbtns big"><button class="pchip pstep js-slow" data-act="pstep" data-d="-1" aria-label="${L("Slower")}" title="${L("Slower")}">−</button><button class="pchip js-speedb" data-act="pspeedone" aria-label="${L("Playback speed")}" title="${L("Playback speed")}"></button><button class="pchip pstep js-fast" data-act="pstep" data-d="1" aria-label="${L("Faster")}" title="${L("Faster")}">+</button><button class="pchip js-sleepb" data-act="ptab" data-t="set" aria-label="${L("Sleep timer")}">${I("moon",16)}<span class="js-sleepl">${L("Sleep")}</span></button></div>
 </div>
 <div class="ps-side">
 <div class="ptabs" role="tablist"><button role="tab" data-act="ptab" data-t="chapters">${L("Chapters")}</button><button role="tab" data-act="ptab" data-t="ra">${L("Read along")}</button><button role="tab" data-act="ptab" data-t="set">${L("Settings")}</button></div>
@@ -530,6 +542,7 @@ function syncPlayer(){
   el.querySelectorAll(".js-skipb").forEach(x=>{x.innerHTML=skipI(-1,PS.skip);x.setAttribute("aria-label",L("Back")+" "+PS.skip+" "+L("seconds"))});
   el.querySelectorAll(".js-skipf").forEach(x=>{x.innerHTML=skipI(1,PS.skip);x.setAttribute("aria-label",L("Forward")+" "+PS.skip+" "+L("seconds"))});
   el.querySelectorAll(".js-speedb").forEach(x=>{x.textContent=PS.speed+"×"});
+  el.querySelectorAll(".js-slow").forEach(x=>x.disabled=PS.speed<=SPEEDS[0]);el.querySelectorAll(".js-fast").forEach(x=>x.disabled=PS.speed>=SPEEDS[SPEEDS.length-1]);
   el.querySelectorAll(".js-mode").forEach(x=>x.hidden=P.mode!=="tts");
   el.dataset.tint=PS.tint?"1":"0";el.style.setProperty("--pc1",b.color1||"#14516B");el.style.setProperty("--pc2",b.color2||"#3AA1A0");el.style.setProperty("--tx",PS.txt);
   el.classList.toggle("open",P.open);document.body.classList.toggle("pl-open",P.open);
@@ -552,6 +565,8 @@ function playerAct(a,t){
     case "pback":skipBy(-PS.skip);return true;
     case "pfwd":skipBy(PS.skip);return true;
     case "pspeed":setSpeed(SPEEDS[(SPEEDS.indexOf(PS.speed)+1)%SPEEDS.length]||1);return true;
+    case "pstep":{const n=SPEEDS.filter(v=>+t.dataset.d>0?v>PS.speed:v<PS.speed);if(n.length)setSpeed(+t.dataset.d>0?n[0]:n[n.length-1]);return true}
+    case "pspeedone":setSpeed(1);return true;
     case "pspeedset":setSpeed(+t.dataset.v);return true;
     case "pskipset":PS.skip=+t.dataset.v;savePS();syncPlayer();return true;
     case "psleep":setSleep(t.dataset.m);return true;
@@ -642,7 +657,6 @@ document.addEventListener("click",async e=>{
   if(a==="pwtog"){const inp=document.getElementById(t.dataset.for);if(inp){const show=inp.type==="password";inp.type=show?"text":"password";t.setAttribute("aria-pressed",String(show));t.setAttribute("aria-label",L(show?"Hide password":"Show password"))}return}
   if(a==="mclose")closeModal();
   else if(a==="wallpause"){const p=t.closest(".wall").classList.toggle("paused");t.setAttribute("aria-pressed",String(p));t.innerHTML=I(p?"play":"pause",16)}
-  else if(a==="libf"){document.querySelectorAll('[data-act="libf"]').forEach(x=>x.setAttribute("aria-pressed",String(x===t)));libFilter()}
   else if(a==="signup")signupModal();else if(a==="login")loginModal();
   else if(a==="logout"){pauseAll();P.book=null;renderPlayer();await sb.auth.signOut();toast(L("Logged out"));location.hash="home";await refresh()}
   else if(a==="resend"){if(t.disabled)return;t.disabled=true;const r=await sb.auth.resend({type:"signup",email:t.dataset.email,options:{emailRedirectTo:location.origin+location.pathname}});const m=$("#rsMsg");if(r.error){if(m)m.textContent=errMsg(r.error);setTimeout(()=>{t.disabled=false},30000)}else{if(m)m.textContent=L("Sent again. It can take a minute.");setTimeout(()=>{t.disabled=false},60000)}}
@@ -668,6 +682,7 @@ document.addEventListener("click",async e=>{
   else if(a==="bmove"){const bs=[...S.books].sort((x,y)=>(x.sort||0)-(y.sort||0)),i=bs.findIndex(x=>x.id===t.dataset.id),j=i+ +t.dataset.d;if(i<0||j<0||j>=bs.length)return;bs.splice(j,0,bs.splice(i,1)[0]);const rs=await Promise.all(bs.map((x,n)=>(x.sort===n+1?Promise.resolve({}):sb.from("books").update({sort:n+1}).eq("id",x.id))));const er=rs.find(x=>x.error);if(er)throw er.error;await logAdmin("reorder books",bs[j].title);await loadPublic();fillAdmin()}
   else if(a==="delfull"){const b=bookOf(t.dataset.id);if(!b||!confirm("Remove the full audio of \""+b.title+"\"?"))return;const r=await sb.from("books").update({full_audio_path:null}).eq("id",b.id);if(r.error)throw r.error;if(b.full_audio_path){const rm=await sb.storage.from("audio").remove([b.full_audio_path]);if(rm.error)toast("Removed, but the file could not be deleted: "+errMsg(rm.error))}await logAdmin("remove full audio",b.title);await loadPublic();toast("Full audio removed");fillAdmin()}
   else if(a==="playfull")loadFull(t.dataset.b);
+  else if(a==="listen"){e.preventDefault();openBook(t.dataset.b)}
   else if(a==="newch")chapterModal(t.dataset.id,null);
   else if(a==="editch")chapterModal(t.dataset.b,+t.dataset.i);
   else if(a==="delch"){const c=chOf(t.dataset.b).find(x=>x.idx===+t.dataset.i);if(!c||!confirm("Remove chapter \""+c.title+"\"? Its text and audio are deleted."))return;const r=await sb.from("chapters").delete().eq("book_id",c.book_id).eq("idx",c.idx);if(r.error)throw r.error;if(c.audio_path)sb.storage.from("audio").remove([c.audio_path]);await logAdmin("remove chapter",c.book_id+" / "+c.title);await loadPublic();toast("Chapter removed");fillAdmin()}
