@@ -624,6 +624,31 @@ button.big{border-radius:99px}
 .card.book .bk{display:flex;flex-direction:column;flex:1;min-width:0}
 .card.book .dur{margin-top:auto;padding-top:6px;display:inline-flex;align-items:center;gap:5px;font-size:.78rem;font-weight:500;line-height:1.2;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .card.book .dur svg{width:13px;height:13px;flex:none;opacity:.85}
+/* ---- Book cards: next level ---- */
+@keyframes bkIn{from{opacity:0;transform:translateY(24px) scale(.95)}to{opacity:1;transform:none}}
+@keyframes bkShine{from{transform:translateX(-140%) skewX(-18deg)}to{transform:translateX(260%) skewX(-18deg)}}
+.grid>.card.book{animation:bkIn .65s cubic-bezier(.2,.8,.2,1);animation-fill-mode:backwards}
+.grid>.card.book:nth-child(2){animation-delay:.06s}.grid>.card.book:nth-child(3){animation-delay:.12s}.grid>.card.book:nth-child(4){animation-delay:.18s}.grid>.card.book:nth-child(5){animation-delay:.24s}.grid>.card.book:nth-child(6){animation-delay:.30s}.grid>.card.book:nth-child(7){animation-delay:.36s}.grid>.card.book:nth-child(8){animation-delay:.42s}.grid>.card.book:nth-child(n+9){animation-delay:.48s}
+.card.book{position:relative;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s ease,border-color .25s ease}
+.card.book .cv{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 10px 22px rgba(70,40,10,.22);transform:translateZ(0)}
+.card.book .cv .cover{box-shadow:none;border-radius:0;transition:transform .8s cubic-bezier(.2,.8,.2,1),filter .4s ease}
+.card.book .cv::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 50%,rgba(0,0,0,.5));opacity:.5;transition:opacity .35s ease;pointer-events:none;z-index:2}
+.card.book .cv::before{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:translateX(-140%) skewX(-18deg);pointer-events:none;z-index:3}
+.card.book .pov{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#F26A2E,#DE4E17);color:#fff;box-shadow:0 10px 24px rgba(222,78,23,.5);opacity:0;transform:translate(-50%,-50%) scale(.55);transition:opacity .3s ease,transform .4s cubic-bezier(.3,1.5,.5,1);z-index:4;padding-left:3px}
+.card.book .dchip{position:absolute;left:8px;bottom:8px;z-index:4;display:inline-flex;align-items:center;gap:4px;padding:3px 10px 3px 7px;border-radius:99px;font-size:.74rem;font-weight:600;line-height:1.3;color:#fff;background:rgba(16,32,30,.58);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.22);transition:transform .35s ease,background .25s ease}
+.card.book .dchip svg{width:12px;height:12px;flex:none}
+.card.book h3{transition:color .25s ease}
+@media (hover:hover){
+  .card.book:hover{transform:perspective(900px) translateY(-8px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));box-shadow:0 24px 46px rgba(70,40,10,.22),0 4px 12px rgba(70,40,10,.10);border:1px solid var(--accent)}
+  .card.book:hover .cv .cover{transform:scale(1.1);filter:saturate(1.12) contrast(1.03)}
+  .card.book:hover .cv::before{animation:bkShine .95s ease}
+  .card.book:hover .cv::after{opacity:1}
+  .card.book:hover .pov{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .card.book:hover .dchip{transform:translateY(-2px);background:rgba(10,122,90,.85)}
+  .card.book:hover h3{color:var(--accent)}
+}
+.card.book:focus-within .pov{opacity:1;transform:translate(-50%,-50%) scale(1)}
+@media (prefers-reduced-motion:reduce){.grid>.card.book{animation:none}.card.book,.card.book .cv .cover,.card.book .pov{transition:none}.card.book:hover .cv::before{animation:none}.card.book:hover{transform:none}.card.book:hover .cv .cover{transform:none}}
 </style>
 </head><body>
 <a href="#view" class="skip-link" data-act="skip">Skip to main content</a>
