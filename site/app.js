@@ -24,7 +24,7 @@ const BN={"Try it free":"বিনামূল্যে চেষ্টা ক�
 "Start with a free chapter":"একটি বিনামূল্যে অধ্যায় দিয়ে শুরু করুন","Pick any title and press play. Make an account when you want to hear the rest.":"যেকোনো বই বেছে প্লে চাপুন। বাকিটা শুনতে চাইলে অ্যাকাউন্ট খুলুন।",
 "No books have been added yet. Come back soon.":"এখনও কোনো বই যোগ হয়নি। একটু পরে আবার দেখুন।","Could not load the library":"লাইব্রেরি লোড করা যায়নি","Check your connection, then try again.":"ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।","Try again":"আবার চেষ্টা করুন",
 "Find your next story":"আপনার পরবর্তী গল্প খুঁজুন","Chapter 1 of every title is free.":"প্রতিটি বইয়ের প্রথম অধ্যায় বিনামূল্যে।","All":"সব","English":"ইংরেজি","Search title or author":"শিরোনাম বা লেখক খুঁজুন","Search the library":"লাইব্রেরিতে খুঁজুন","Language":"ভাষা","English books":"ইংরেজি বই","বাংলা বই":"বাংলা বই","No books match. Try another word.":"কোনো বই মেলেনি। অন্য শব্দে খুঁজুন।",
-"← Library":"← লাইব্রেরি","Book not found.":"বইটি পাওয়া যায়নি।","Back to library":"লাইব্রেরিতে ফিরুন","Chapters":"অধ্যায়","Narrator":"পাঠক","Length":"মোট সময়","Published":"প্রকাশিত","English title":"ইংরেজি নাম","Access":"অ্যাক্সেস",
+"← Library":"← লাইব্রেরি","Book not found.":"বইটি পাওয়া যায়নি।","Back to library":"লাইব্রেরিতে ফিরুন","Chapters":"অধ্যায়","Narrator":"পাঠক","Length":"মোট সময়","Length (minutes)":"মোট সময় (মিনিট)","Published":"প্রকাশিত","English title":"ইংরেজি নাম","Access":"অ্যাক্সেস",
 "Full access: every chapter is unlocked.":"পূর্ণ অ্যাক্সেস: সব অধ্যায় খোলা।","Chapter 1 is free. Subscribe to hear the rest.":"প্রথম অধ্যায় বিনামূল্যে। বাকিটা শুনতে সাবস্ক্রাইব করুন।",
 "Free":"বিনামূল্যে","Unlocked":"খোলা","Locked":"বন্ধ","Play":"প্লে","Unlock":"আনলক","Members":"সদস্য","Chapter":"অধ্যায়","Full audiobook":"সম্পূর্ণ অডিওবুক","Play full audiobook":"সম্পূর্ণ অডিওবুক প্লে করুন","Full audiobook (members)":"সম্পূর্ণ অডিওবুক (সদস্যদের জন্য)","Play chapter 1":"প্রথম অধ্যায় প্লে করুন","Play chapter 1 of":"প্রথম অধ্যায় প্লে করুন:",
 "Try all chapters free for":"সব অধ্যায় বিনামূল্যে শুনুন","days":"দিন","Start the free trial":"বিনামূল্যে ট্রায়াল শুরু করুন",
@@ -126,10 +126,20 @@ function cover(b,cls=""){
 }
 const LANGN={en:"English",bn:"বাংলা"};
 const ICON_CLOCK=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
+const ICON_PLAYBIG=`<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>`;
 function bookCard(b){
   const dur=b.duration_min?fmtDur(b.duration_min):"";
-  return `<div class="card book" data-s="${esc((b.title+" "+(b.en_title||"")+" "+(b.author||"")).toLowerCase())}"><a class="cl" href="#book/${esc(b.id)}" data-act="listen" data-b="${esc(b.id)}" aria-label="${L("Play")} ${esc(b.title)}${dur?", "+dur:""}">${cover(b)}<div class="bk"><h3 title="${esc(b.title)}">${esc(b.title)}</h3><div class="meta" title="${esc(b.author||"")}">${esc(b.author||"")}</div>${dur?`<div class="dur" title="${L("Length")}">${ICON_CLOCK}<span>${esc(dur)}</span></div>`:""}</div></a></div>`;
+  return `<div class="card book" data-s="${esc((b.title+" "+(b.en_title||"")+" "+(b.author||"")).toLowerCase())}"><a class="cl" href="#book/${esc(b.id)}" data-act="listen" data-b="${esc(b.id)}" aria-label="${L("Play")} ${esc(b.title)}${dur?", "+dur:""}"><div class="cv">${cover(b)}${dur?`<span class="dchip">${ICON_CLOCK}<span>${esc(dur)}</span></span>`:""}<span class="pov" aria-hidden="true">${ICON_PLAYBIG}</span></div><div class="bk"><h3 title="${esc(b.title)}">${esc(b.title)}</h3><div class="meta" title="${esc(b.author||"")}">${esc(b.author||"")}</div>${dur?`<div class="dur" title="${L("Length")}">${ICON_CLOCK}<span>${esc(dur)}</span></div>`:""}</div></a></div>`;
 }
+function probeDur(url){return new Promise(res=>{const a=new Audio();a.preload="metadata";let d=false;const done=v=>{if(d)return;d=true;try{a.removeAttribute("src");a.load()}catch(e){}res(v)};a.onloadedmetadata=()=>done(isFinite(a.duration)&&a.duration>0?Math.max(1,Math.round(a.duration/60)):0);a.onerror=()=>done(0);setTimeout(()=>done(0),25000);a.src=url})}
+async function backfillDurations(){
+  if(S.bfRan||!S.user||!isAdmin())return;S.bfRan=true;
+  const todo=S.books.filter(b=>!b.duration_min&&b.full_audio_path);let changed=false;
+  for(const b of todo){try{const r=await sb.storage.from("audio").createSignedUrl(b.full_audio_path,900);if(!r.data)continue;const m=await probeDur(r.data.signedUrl);if(m>0){const u=await sb.from("books").update({duration_min:m}).eq("id",b.id);if(!u.error){b.duration_min=m;changed=true}}}catch(e){console.error(e)}}
+  if(changed){const h=location.hash.slice(1)||"home";if(h==="home"||h==="library"||h.startsWith("book"))route()}
+}
+document.addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;const c=e.target.closest&&e.target.closest(".card.book");if(!c)return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.style.setProperty("--rx",(-y*6).toFixed(2)+"deg");c.style.setProperty("--ry",(x*8).toFixed(2)+"deg")},{passive:true});
+document.addEventListener("pointerout",e=>{const c=e.target.closest&&e.target.closest(".card.book");if(c&&!c.contains(e.relatedTarget)){c.style.removeProperty("--rx");c.style.removeProperty("--ry")}});
 const errorView=()=>`<section class="block"><div class="empty err"><h2>${L("Could not load the library")}</h2><p>${L("Check your connection, then try again.")}</p><div class="row" style="justify-content:center;margin-top:16px"><button class="primary" data-act="retry">${L("Try again")}</button></div></div></section>`;
 /* last book the listener was in, from the saved positions */
 function resumeInfo(){
@@ -237,7 +247,7 @@ function bookMgt(b){
   const legacy=chOf(b.id).length&&!b.full_audio_path;
   return `<div class="row"><button data-act="closebook">‹ All books</button></div>
   <h2 style="margin:16px 0 4px">${esc(b.title)}${b.hidden?` <span class="pill warn">hidden</span>`:""}</h2>
-  <div class="plan" style="margin-top:12px"><h3>Book details</h3><div class="mgtgrid"><div>${cover(b)}</div><form id="detailForm" data-id="${esc(b.id)}" class="stackf"><label class="f">Title<input type="text" id="dtTitle" required value="${esc(b.title)}"></label><label class="f">Writer<input type="text" id="dtAuthor" value="${esc(b.author||"")}"></label><div class="row"><button class="primary" type="submit">Save details</button></div></form></div>
+  <div class="plan" style="margin-top:12px"><h3>Book details</h3><div class="mgtgrid"><div>${cover(b)}</div><form id="detailForm" data-id="${esc(b.id)}" class="stackf"><label class="f">Title<input type="text" id="dtTitle" required value="${esc(b.title)}"></label><label class="f">Writer<input type="text" id="dtAuthor" value="${esc(b.author||"")}"></label><label class="f">Length (minutes)<input type="number" id="dtDur" min="0" value="${esc(b.duration_min||"")}"></label><div class="row"><button class="primary" type="submit">Save details</button></div></form></div>
   <label class="f" style="margin-top:12px"><span>Cover image ${b.cover_url?TICK:""}</span><input type="file" accept="image/*" data-up="cover" data-b="${esc(b.id)}"></label></div>
   <div class="plan" style="margin-top:16px"><h3>Audiobook ${b.full_audio_path?TICK:""}</h3>${legacy?`<p class="meta">This book still plays its old chapters. Uploading an audiobook replaces them: the old chapters and their audio are deleted.</p>`:""}<label class="f">Upload audiobook (MP3, up to 50 MB)<input type="file" accept="audio/*" data-up="full" data-b="${esc(b.id)}"></label>${b.full_audio_path?`<div class="row"><button class="danger" data-act="delfull" data-id="${esc(b.id)}">Remove audiobook</button></div>`:""}</div>
   <div class="plan" style="margin-top:16px"><h3>Visibility</h3><div class="row"><button data-act="hide" data-id="${esc(b.id)}" data-v="${!b.hidden}">${b.hidden?"Show in library":"Hide from library"}</button><button class="danger" data-act="delbook" data-id="${esc(b.id)}">Delete book</button></div></div>`;
@@ -698,7 +708,7 @@ document.addEventListener("change",async e=>{
   else if(t.dataset.up&&t.files[0]){const f=t.files[0],k=t.dataset.up;toast("Uploading…");
     if(k==="audio"){if(f.size>50*1048576)return toast("File is over 50 MB.");const old=chOf(t.dataset.b).find(c=>c.idx===+t.dataset.i),path=`${t.dataset.b}/${t.dataset.i}-${Date.now()}.mp3`;let r=await sb.storage.from("audio").upload(path,f,{contentType:f.type||"audio/mpeg"});if(r.error)throw r.error;if(old&&old.audio_path)sb.storage.from("audio").remove([old.audio_path]);r=await sb.from("chapters").update({audio_path:path}).eq("book_id",t.dataset.b).eq("idx",+t.dataset.i);if(r.error)throw r.error;await loadPublic()}
     else if(k==="cover"){const path=`${t.dataset.b}-${Date.now()}.${(f.name.split(".").pop()||"jpg").toLowerCase()}`;let r=await sb.storage.from("covers").upload(path,f,{upsert:true});if(r.error)throw r.error;r=await sb.from("books").update({cover_url:sb.storage.from("covers").getPublicUrl(path).data.publicUrl}).eq("id",t.dataset.b);if(r.error)throw r.error;await loadPublic()}
-    else if(k==="full"){if(f.size>50*1048576)return toast("File is over 50 MB (free plan limit).");const bk=bookOf(t.dataset.b),path=`${t.dataset.b}/full-${Date.now()}.mp3`;let r=await sb.storage.from("audio").upload(path,f,{contentType:f.type||"audio/mpeg"});if(r.error)throw r.error;r=await sb.from("books").update({full_audio_path:path}).eq("id",t.dataset.b);if(r.error)throw r.error;const old=[];if(bk&&bk.full_audio_path)old.push(bk.full_audio_path);const lc=chOf(t.dataset.b);if(lc.length){lc.forEach(c=>{if(c.audio_path)old.push(c.audio_path)});r=await sb.from("chapters").delete().eq("book_id",t.dataset.b);if(r.error)throw r.error}if(old.length){const rm=await sb.storage.from("audio").remove(old);if(rm.error)toast("Saved, but some old files were not removed: "+errMsg(rm.error))}await loadPublic()}
+    else if(k==="full"){if(f.size>50*1048576)return toast("File is over 50 MB (free plan limit).");const bk=bookOf(t.dataset.b),path=`${t.dataset.b}/full-${Date.now()}.mp3`;let r=await sb.storage.from("audio").upload(path,f,{contentType:f.type||"audio/mpeg"});if(r.error)throw r.error;let dm=0;try{const ou=URL.createObjectURL(f);try{dm=await probeDur(ou)}finally{URL.revokeObjectURL(ou)}}catch(e){}const upd={full_audio_path:path};if(dm>0)upd.duration_min=dm;r=await sb.from("books").update(upd).eq("id",t.dataset.b);if(r.error)throw r.error;const old=[];if(bk&&bk.full_audio_path)old.push(bk.full_audio_path);const lc=chOf(t.dataset.b);if(lc.length){lc.forEach(c=>{if(c.audio_path)old.push(c.audio_path)});r=await sb.from("chapters").delete().eq("book_id",t.dataset.b);if(r.error)throw r.error}if(old.length){const rm=await sb.storage.from("audio").remove(old);if(rm.error)toast("Saved, but some old files were not removed: "+errMsg(rm.error))}await loadPublic()}
     else if(k==="qr"){const path=`payment-qr-${Date.now()}.${(f.name.split(".").pop()||"png").toLowerCase()}`;let r=await sb.storage.from("covers").upload(path,f);if(r.error)throw r.error;r=await sb.from("settings").upsert({key:"qr_path",value:path});if(r.error)throw r.error;await loadPublic()}
     toast(L("Saved"));fillAdmin()}
   }catch(err){toast(errMsg(err))}
@@ -732,7 +742,7 @@ document.addEventListener("submit",async e=>{
     await logAdmin("add book",title);await loadPublic();S.m1="catalog";S.mbook=sid;closeModal();toast("Book added. Now upload its audiobook.");fillAdmin();
   }else if(id==="detailForm"){
     if(!isSuper())return;
-    const r=await sb.from("books").update({title:$("#dtTitle").value.trim(),author:$("#dtAuthor").value.trim()}).eq("id",e.target.dataset.id);
+    const r=await sb.from("books").update({title:$("#dtTitle").value.trim(),author:$("#dtAuthor").value.trim(),duration_min:Math.round(Number($("#dtDur").value))||null}).eq("id",e.target.dataset.id);
     if(r.error)throw r.error;await logAdmin("edit book details",e.target.dataset.id);await loadPublic();toast("Details saved");fillAdmin();
   }else if(id==="payNoteForm"){
     if(!isSuper())return;const r=await sb.from("settings").upsert({key:"pay_note",value:$("#pnNote").value.trim()});
@@ -763,7 +773,7 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="newpwForm")return
 
 (async function init(){
   await Promise.all([loadPublic().catch(e=>{console.error(e);S.loadErr=true}),loadUser().catch(e=>console.error(e))]);
-  S.ready=true;renderNav();await route();
+  S.ready=true;renderNav();await route();backfillDurations();
 })();
 
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-act=pmenu]"))return;document.querySelectorAll(".pmenu:not([hidden])").forEach(m=>{m.hidden=true;const b=m.parentNode.querySelector("[data-act=pmenu]");if(b)b.setAttribute("aria-expanded","false")})});
