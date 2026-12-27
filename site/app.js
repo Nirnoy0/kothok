@@ -52,7 +52,7 @@ const L=k=>S.lang==="bn"&&BN[k]?BN[k]:k;
 const bn=()=>S.lang==="bn";
 const nChapters=n=>bn()?n+"টি অধ্যায়":n+(n===1?" chapter":" chapters");
 const nTitles=n=>bn()?n+"টি বই":n+(n===1?" title":" titles");
-const fmtDur=m=>{m=Math.round(m);if(!m)return"";const h=Math.floor(m/60),r=m%60;return bn()?(h?h+" ঘণ্টা ":"")+(r?r+" মিনিট":""):(h?h+" h ":"")+(r?r+" min":"")};
+const fmtDur=m=>{m=Math.round(Number(m)||0);if(m<=0)return"";const h=Math.floor(m/60),r=m%60;return(bn()?(h?h+" ঘণ্টা ":"")+(r?r+" মিনিট":""):(h?h+" h ":"")+(r?r+" min":"")).trim()};
 Object.assign(BN,{"Type your email first.":"আগে আপনার ইমেইল লিখুন।","We sent a reset link to your email.":"আপনার ইমেইলে রিসেট লিংক পাঠানো হয়েছে।","Sent again. It can take a minute.":"আবার পাঠানো হয়েছে। এক মিনিট লাগতে পারে।","Your account was erased":"আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে","Password changed":"পাসওয়ার্ড বদলানো হয়েছে","Set a new password":"নতুন পাসওয়ার্ড দিন","New password":"নতুন পাসওয়ার্ড","Erase your account?":"অ্যাকাউন্ট মুছবেন?","This deletes your login, profile, plan and payment records. It cannot be undone.":"এতে আপনার লগ ইন, প্রোফাইল, প্ল্যান ও পেমেন্ট রেকর্ড মুছে যাবে। আর ফেরানো যাবে না।","Yes, erase everything":"হ্যাঁ, সব মুছুন","Members only":"শুধু সদস্য","Check your email":"ইমেইল দেখুন"});
 Object.assign(BN,{"audiobooks":"অডিওবুক","Pause the moving covers":"চলন্ত প্রচ্ছদ থামান"});
 Object.assign(BN,{"Slower":"ধীরে","Faster":"দ্রুত","Audio has not been added yet.":"এই বইয়ের অডিও এখনো যোগ করা হয়নি।"});
@@ -125,8 +125,10 @@ function cover(b,cls=""){
   return `<div class="cover ${cls}" aria-hidden="true" style="background:linear-gradient(150deg,${esc(b.color1||"#14516B")},${esc(b.color2||"#3AA1A0")})"><span class="g">${esc(b.glyph||b.title[0])}</span></div>`;
 }
 const LANGN={en:"English",bn:"বাংলা"};
+const ICON_CLOCK=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
 function bookCard(b){
-  return `<div class="card book" data-s="${esc((b.title+" "+(b.en_title||"")+" "+(b.author||"")).toLowerCase())}"><a class="cl" href="#book/${esc(b.id)}" data-act="listen" data-b="${esc(b.id)}" aria-label="${L("Play")} ${esc(b.title)}">${cover(b)}<div class="bk"><h3 title="${esc(b.title)}">${esc(b.title)}</h3><div class="meta" title="${esc(b.author||"")}">${esc(b.author||"")}</div></div></a></div>`;
+  const dur=b.duration_min?fmtDur(b.duration_min):"";
+  return `<div class="card book" data-s="${esc((b.title+" "+(b.en_title||"")+" "+(b.author||"")).toLowerCase())}"><a class="cl" href="#book/${esc(b.id)}" data-act="listen" data-b="${esc(b.id)}" aria-label="${L("Play")} ${esc(b.title)}${dur?", "+dur:""}">${cover(b)}<div class="bk"><h3 title="${esc(b.title)}">${esc(b.title)}</h3><div class="meta" title="${esc(b.author||"")}">${esc(b.author||"")}</div>${dur?`<div class="dur" title="${L("Length")}">${ICON_CLOCK}<span>${esc(dur)}</span></div>`:""}</div></a></div>`;
 }
 const errorView=()=>`<section class="block"><div class="empty err"><h2>${L("Could not load the library")}</h2><p>${L("Check your connection, then try again.")}</p><div class="row" style="justify-content:center;margin-top:16px"><button class="primary" data-act="retry">${L("Try again")}</button></div></div></section>`;
 /* last book the listener was in, from the saved positions */
